@@ -5,6 +5,7 @@ import { placeCard, countOwned } from '../game/logic';
 import { chooseMove } from '../game/ai';
 import { sound } from '../game/sound';
 import type { MatchMode } from '../game/store';
+import { pickMatchBackground } from '../game/backgrounds';
 import Card from './Card';
 import GameBackground, { type BgTheme } from './GameBackground';
 
@@ -44,6 +45,7 @@ function getOpponentTheme(oppId: string): BgTheme {
 }
 
 export default function GameBoard({ opponent, playerDeck, collectionSize, mode, onFinish, onQuit }: Props) {
+  const [background] = useState(pickMatchBackground);
   const [board, setBoard] = useState<Board>(Array(9).fill(null));
   const [pHand, setPHand] = useState<CardDef[]>(playerDeck);
   const [rivalDeck] = useState<CardDef[]>(() => shuffle(opponent.deck).slice(0, 5).map((id) => CARD_MAP[id]));
@@ -188,7 +190,7 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
 
   return (
     <div className="ps2-screen game-screen fade-in">
-      <GameBackground theme={theme} showPyreflies />
+      <GameBackground theme={theme} image={background} showPyreflies />
 
       <div className="relative z-20 h-full min-h-[500px] flex flex-col justify-between p-2 sm:p-4">
         {/* Top PS2 HUD Bar */}

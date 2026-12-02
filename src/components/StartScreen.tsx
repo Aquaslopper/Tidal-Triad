@@ -39,7 +39,7 @@ export default function StartScreen({ onNav, onReset, stats }: Props) {
   return (
     <div className="ps2-screen start-screen fade-in">
       <div className="relative min-h-full">
-        <GameBackground theme="beach" showPyreflies />
+        <GameBackground theme="beach" image="./img/bg-title.jpg" showPyreflies />
 
         <div className="relative z-20 min-h-[100dvh] flex flex-col items-center justify-between p-4 sm:p-6">
         {/* Top Sound & Quick Settings bar */}

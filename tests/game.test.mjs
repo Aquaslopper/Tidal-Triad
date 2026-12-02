@@ -12,6 +12,7 @@ const compiled = await build({
       export { normalizeSave, loadSave, persist, resetSave, claimFind, recordMatch } from './src/game/store.ts';
       export { placeCard, countOwned } from './src/game/logic.ts';
       export { chooseMove } from './src/game/ai.ts';
+      export { MATCH_BACKGROUNDS, pickMatchBackground } from './src/game/backgrounds.ts';
     `,
     resolveDir: process.cwd(),
     loader: 'ts',
@@ -26,6 +27,17 @@ const game = await import(`data:text/javascript;base64,${Buffer.from(compiled.ou
 const { CARDS, CARD_MAP, OPPONENTS, STARTER_DECK, SHORE_FINDS, canExplore,
   normalizeSave, loadSave, persist, resetSave, claimFind, recordMatch,
   placeCard, countOwned, chooseMove } = game;
+
+test('match backgrounds are distinct, available, and all selectable', () => {
+  const { MATCH_BACKGROUNDS, pickMatchBackground } = game;
+  assert.equal(MATCH_BACKGROUNDS.length, 4);
+  assert.equal(new Set(MATCH_BACKGROUNDS).size, 4);
+  for (let i = 0; i < MATCH_BACKGROUNDS.length; i++) {
+    assert.equal(pickMatchBackground(() => (i + 0.5) / MATCH_BACKGROUNDS.length), MATCH_BACKGROUNDS[i]);
+    assert.ok(existsSync(`public/${MATCH_BACKGROUNDS[i]}`), MATCH_BACKGROUNDS[i]);
+  }
+  assert.ok(existsSync('public/img/bg-title.jpg'));
+});
 
 const makeCard = (id, ranks) => ({ id, name: id, art: 'c-fin', level: 1, ranks, flavor: '' });
 const blankBoard = () => Array(9).fill(null);

@@ -1,5 +1,5 @@
 // Run inside Electron against the actual desktop shell, using an isolated
-// profile supplied by the Node runner. This does not exercise the installer.
+// profile supplied by the Node runner. This does not exercise the packaged app.
 const { app, BrowserWindow } = require('electron');
 require('../main.cjs');
 app.setPath('userData', process.env.TIDAL_SMOKE_PROFILE);
@@ -28,7 +28,7 @@ app.whenReady().then(async () => {
     if (!document.body.innerText.includes('TIDAL') || !document.body.innerText.includes('Island Map')) {
       throw new Error('Title screen did not render');
     }
-    const names = ['bg-beach', 'map-island', 'c-fin', 'c-crab', 'c-bird', 'c-hound', 'c-golem', 'c-serpent', 'c-sprite', 'c-whale'];
+    const names = ['bg-beach', 'bg-title', 'bg-match-lagoon', 'bg-match-temple', 'bg-match-waterfall', 'bg-match-village', 'map-island', 'c-fin', 'c-crab', 'c-bird', 'c-hound', 'c-golem', 'c-serpent', 'c-sprite', 'c-whale'];
     await Promise.all(names.map(name => new Promise((resolve, reject) => {
       const image = new Image();
       image.onload = resolve;
@@ -45,7 +45,7 @@ app.whenReady().then(async () => {
         throw new Error('Save did not survive restart or appear on the title screen');
       }
     }
-    return 'Title screen, ten images, and save ${process.env.TIDAL_SMOKE_PHASE} passed';
+    return 'Title screen, fifteen images, and save ${process.env.TIDAL_SMOKE_PHASE} passed';
   })()`);
   console.log(result);
   clearTimeout(timeout);
