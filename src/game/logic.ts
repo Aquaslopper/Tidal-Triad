@@ -1,4 +1,4 @@
-import type { Board, BoardCard, CardDef, Owner, Rules } from './types';
+import type { Board, BoardCard, CardDef, ElementType, Owner, Rules } from './types';
 
 // neighbor index, my side index, their side index
 const DIRS: [number, number, number][][] = Array.from({ length: 9 }, (_, i) => {
@@ -11,61 +11,95 @@ const DIRS: [number, number, number][][] = Array.from({ length: 9 }, (_, i) => {
   return out;
 });
 
+const SIDES: [number, number][] = [[-1, 0], [0, 1], [1, 0], [0, -1]];
+export type ElementalBoard = Partial<Record<number, ElementType>>;
+
+/** Deterministic elemental layout used by elemental-rule matches. */
+export const DEFAULT_ELEMENTAL_BOARD: ElementalBoard = {
+  0: 'fire', 2: 'water', 4: 'thunder', 6: 'ice', 8: 'earth',
+};
+
 export interface PlaceResult {
   board: Board;
   flipped: number[];
   special: 'same' | 'plus' | 'same + plus' | null;
 }
 
-/** Place a card and resolve flips. Returns new board (immutable). */
-export function placeCard(board: Board, idx: number, card: CardDef, owner: Owner, rules: Rules): PlaceResult {
+/** Apply the FF8 elemental modifier to a card side on a board tile. */
+export function effectiveRank(card: CardDef, side: number, cell: number, elements: ElementalBoard = {}): number {
+  const tile = elements[cell];
+  if (!tile) return card.ranks[side];
+  return card.ranks[side] + (card.element === tile ? 1 : -1);
+}
+
+/** Place and resolve basic, Same, Plus, Combo, Elemental, and Same Wall captures. */
+export function placeCard(
+  board: Board,
+  idx: number,
+  card: CardDef,
+  owner: Owner,
+  rules: Rules,
+  elements?: ElementalBoard,
+): PlaceResult {
   if (board.length !== 9 || !Number.isInteger(idx) || idx < 0 || idx > 8 || board[idx]) {
     throw new Error('Cards must be placed in an empty board cell.');
   }
+  const activeElements = elements ?? (rules.elemental ? DEFAULT_ELEMENTAL_BOARD : {});
+  const rank = (target: CardDef, side: number, cell: number) =>
+    rules.elemental ? effectiveRank(target, side, cell, activeElements) : target.ranks[side];
   const b: Board = board.map((c) => (c ? { ...c, justFlipped: false } : null));
   b[idx] = { card, owner };
   const flipped = new Set<number>();
-
-  // Same / Plus
-  const enemies = DIRS[idx].filter(([n]) => b[n] && b[n]!.owner !== owner);
   const comboSeeds: number[] = [];
   let didSame = false;
   let didPlus = false;
+
   if (rules.same) {
-    const sameN = DIRS[idx].filter(([n, m, t]) => b[n] && card.ranks[m] === b[n]!.card.ranks[t]);
-    if (sameN.length >= 2) {
-      sameN.forEach(([n]) => {
-        if (b[n]!.owner !== owner) { comboSeeds.push(n); didSame = true; }
+    const matching: number[] = [];
+    DIRS[idx].forEach(([n, mine, theirs]) => {
+      if (b[n] && rank(card, mine, idx) === rank(b[n]!.card, theirs, n)) matching.push(n);
+    });
+    if (rules.sameWall) {
+      SIDES.forEach(([dr, dc], side) => {
+        const row = Math.floor(idx / 3) + dr;
+        const col = idx % 3 + dc;
+        if ((row < 0 || row > 2 || col < 0 || col > 2) && rank(card, side, idx) === 10) matching.push(-1 - side);
+      });
+    }
+    if (matching.length >= 2) {
+      matching.filter((n) => n >= 0 && b[n]!.owner !== owner).forEach((n) => {
+        comboSeeds.push(n);
+        didSame = true;
       });
     }
   }
+
   if (rules.plus) {
     const sums = new Map<number, number[]>();
-    DIRS[idx].forEach(([n, m, t]) => {
+    DIRS[idx].forEach(([n, mine, theirs]) => {
       if (!b[n]) return;
-      const s = card.ranks[m] + b[n]!.card.ranks[t];
-      sums.set(s, [...(sums.get(s) ?? []), n]);
+      const sum = rank(card, mine, idx) + rank(b[n]!.card, theirs, n);
+      sums.set(sum, [...(sums.get(sum) ?? []), n]);
     });
-    sums.forEach((ns) => {
-      if (ns.length >= 2) ns.forEach((n) => {
-        if (b[n]!.owner !== owner) { comboSeeds.push(n); didPlus = true; }
+    sums.forEach((neighbors) => {
+      if (neighbors.length >= 2) neighbors.filter((n) => b[n]!.owner !== owner).forEach((n) => {
+        comboSeeds.push(n);
+        didPlus = true;
       });
     });
   }
 
-  // Basic flips
-  enemies.forEach(([n, m, t]) => {
-    if (card.ranks[m] > b[n]!.card.ranks[t]) flipped.add(n);
+  // Basic capture is strict >; ties never flip. Same/Plus combo seeds are applied afterward.
+  DIRS[idx].forEach(([n, mine, theirs]) => {
+    if (b[n] && b[n]!.owner !== owner && rank(card, mine, idx) > rank(b[n]!.card, theirs, n)) flipped.add(n);
   });
-
-  // Combo: seeds flip, then chain basic from each seed
   const queue = [...new Set(comboSeeds)];
   queue.forEach((n) => flipped.add(n));
   while (queue.length) {
-    const cur = queue.shift()!;
-    const cc = b[cur]!.card;
-    DIRS[cur].forEach(([n, m, t]) => {
-      if (b[n] && b[n]!.owner !== owner && !flipped.has(n) && cc.ranks[m] > b[n]!.card.ranks[t]) {
+    const current = queue.shift()!;
+    const source = b[current]!.card;
+    DIRS[current].forEach(([n, mine, theirs]) => {
+      if (b[n] && b[n]!.owner !== owner && !flipped.has(n) && rank(source, mine, current) > rank(b[n]!.card, theirs, n)) {
         flipped.add(n);
         queue.push(n);
       }
