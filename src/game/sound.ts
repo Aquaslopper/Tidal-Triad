@@ -1,4 +1,5 @@
 // PS2-era inspired synthesized Web Audio SFX for Final Fantasy X mood
+import { loadVolume, normalizeVolume, saveVolume } from './settings';
 
 class SoundSystem {
   private ctx: AudioContext | null = null;
@@ -8,6 +9,16 @@ class SoundSystem {
   private ambientLfo: OscillatorNode | null = null;
   public muted: boolean = false;
   public ambientPlaying: boolean = false;
+  public volume: number = loadVolume();
+
+  /** Master level applies to both effects and surf, without changing their mix. */
+  public setVolume(value: number) {
+    this.volume = normalizeVolume(value);
+    if (this.master && this.ctx) {
+      this.master.gain.setValueAtTime(0.42 * this.volume, this.ctx.currentTime);
+    }
+    saveVolume(this.volume);
+  }
 
   public stopOceanAmbient() {
     if (this.ambientSource) {
@@ -43,7 +54,7 @@ class SoundSystem {
   private out(ctx: AudioContext) {
     if (!this.master) {
       this.master = ctx.createGain();
-      this.master.gain.value = 0.42;
+      this.master.gain.value = 0.42 * this.volume;
       this.master.connect(ctx.destination);
     }
     return this.master;

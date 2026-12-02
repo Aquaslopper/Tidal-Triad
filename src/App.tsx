@@ -10,8 +10,9 @@ import Tutorial from './components/Tutorial';
 import DeckPicker from './components/DeckPicker';
 import GameBoard from './components/GameBoard';
 import StoryChronicles from './components/StoryChronicles';
+import OptionsScreen from './components/OptionsScreen';
 
-type Screen = 'start' | 'map' | 'collection' | 'tutorial' | 'deck' | 'game' | 'story';
+type Screen = 'start' | 'map' | 'collection' | 'tutorial' | 'deck' | 'game' | 'story' | 'options';
 
 const TUTOR: Opponent = {
   id: 'tutor',
@@ -92,6 +93,12 @@ export default function App() {
   const stats = { wins: save.wins, losses: save.losses, cards: save.collection.length };
 
   switch (screen) {
+    case 'options':
+      return <OptionsScreen save={save} onLoad={(restored) => {
+        if (!persist(restored)) return false;
+        setSave(restored);
+        return true;
+      }} onBack={() => setScreen('start')} />;
     case 'map':
       return (
         <MapScreen

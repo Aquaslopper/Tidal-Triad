@@ -9,7 +9,9 @@ const compiled = await build({
     contents: `
       export { CARDS, CARD_MAP, OPPONENTS, STARTER_DECK } from './src/game/cards.ts';
       export { SHORE_FINDS, canExplore } from './src/game/exploration.ts';
-      export { normalizeSave, loadSave, persist, resetSave, claimFind, recordMatch } from './src/game/store.ts';
+      export { normalizeSave, loadSave, persist, resetSave, claimFind, recordMatch, serializeBackup, parseBackup } from './src/game/store.ts';
+      export { normalizeVolume, loadVolume, saveVolume } from './src/game/settings.ts';
+      export { sound } from './src/game/sound.ts';
       export { placeCard, countOwned } from './src/game/logic.ts';
       export { chooseMove } from './src/game/ai.ts';
       export { MATCH_BACKGROUNDS, pickMatchBackground } from './src/game/backgrounds.ts';
@@ -149,6 +151,69 @@ test('save, reload and reset keep the new exploration fields', () => {
   assert.deepEqual(reset.visited, []);
   assert.equal(reset.collection.length, STARTER_DECK.length);
   delete globalThis.localStorage;
+});
+
+test('backup export and import round-trip, and reject unrelated or damaged files', () => {
+  const original = recordMatch(claimFind(normalizeSave(null), SHORE_FINDS[0]), 'win', 'stake', 'nalu', 'bird2');
+  assert.deepEqual(game.parseBackup(game.serializeBackup(original)), original);
+  assert.throws(() => game.parseBackup('not JSON'));
+  assert.throws(() => game.parseBackup('{}'));
+  assert.throws(() => game.parseBackup(JSON.stringify({ format: 'tidal-triad-save', version: 2, save: original })));
+  assert.throws(() => game.parseBackup(JSON.stringify({ format: 'tidal-triad-save', version: 1, save: { ...original, collection: ['unknown'] } })));
+  assert.throws(() => game.parseBackup(JSON.stringify({ format: 'tidal-triad-save', version: 1, save: { ...original, defeated: ['unknown'] } })));
+  globalThis.localStorage = { setItem: () => { throw new Error('disk full'); } };
+  assert.equal(persist(original), false);
+  delete globalThis.localStorage;
+});
+
+test('volume settings clamp values and survive reload', () => {
+  const data = new Map();
+  globalThis.localStorage = {
+    getItem: (key) => data.get(key) ?? null,
+    setItem: (key, value) => data.set(key, value),
+  };
+  assert.equal(game.loadVolume(), 1);
+  game.saveVolume(0.35);
+  assert.equal(game.loadVolume(), 0.35);
+  game.saveVolume(2);
+  assert.equal(game.loadVolume(), 1);
+  game.saveVolume(-1);
+  assert.equal(game.loadVolume(), 0);
+  assert.equal(game.normalizeVolume(NaN), 1);
+  delete globalThis.localStorage;
+  assert.equal(game.loadVolume(), 1);
+});
+
+test('master volume adjusts the live audio gain without changing mute', () => {
+  const gains = [];
+  class Parameter {
+    value = 0;
+    setValueAtTime(value) { this.value = value; }
+    exponentialRampToValueAtTime(value) { this.value = value; }
+  }
+  class AudioNode {
+    gain = new Parameter();
+    frequency = new Parameter();
+    connect() {}
+    start() {}
+    stop() {}
+  }
+  class FakeAudioContext {
+    state = 'running';
+    currentTime = 0;
+    destination = {};
+    createGain() { const node = new AudioNode(); gains.push(node); return node; }
+    createOscillator() { return new AudioNode(); }
+  }
+  globalThis.window = { AudioContext: FakeAudioContext };
+  game.sound.setVolume(0.5);
+  game.sound.cursor();
+  assert.equal(gains.length, 2); // effect gain and shared master gain
+  assert.equal(gains[1].gain.value, 0.21);
+  game.sound.setVolume(0.25);
+  assert.equal(gains[1].gain.value, 0.105);
+  assert.equal(game.sound.muted, false);
+  delete globalThis.window;
 });
 
 test('basic flips require a strictly higher adjacent number', () => {

@@ -62,10 +62,38 @@ export function loadSave(): Save {
   }
 }
 
-export function persist(s: Save) {
+export function persist(s: Save): boolean {
   try {
     localStorage.setItem(KEY, JSON.stringify(s));
-  } catch { /* Browsers with blocked storage still allow this session to be played. */ }
+    return true;
+  } catch {
+    return false; // Browsers with blocked storage still allow this session to be played.
+  }
+}
+
+/** Exported backups have a marker and version so unrelated JSON cannot erase progress. */
+export function serializeBackup(save: Save): string {
+  return JSON.stringify({ format: 'tidal-triad-save', version: 1, save }, null, 2);
+}
+
+export function parseBackup(text: string): Save {
+  let value: unknown;
+  try { value = JSON.parse(text); } catch { throw new Error('This is not a valid JSON save file.'); }
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Not a Tidal Triad backup.');
+  const backup = value as Record<string, unknown>;
+  if (backup.format !== 'tidal-triad-save' || backup.version !== 1 || !backup.save || typeof backup.save !== 'object' || Array.isArray(backup.save)) {
+    throw new Error('Not a supported Tidal Triad backup.');
+  }
+  const raw = backup.save as Record<string, unknown>;
+  const validIds = (field: unknown, ids: Set<string>) => Array.isArray(field) && field.every((id) => typeof id === 'string' && ids.has(id));
+  const cards = new Set(Object.keys(CARD_MAP));
+  const rivals = new Set(OPPONENTS.map((opponent) => opponent.id));
+  const finds = new Set(SHORE_FINDS.map((find) => find.id));
+  const validCount = (count: unknown) => typeof count === 'number' && Number.isSafeInteger(count) && count >= 0;
+  if (!Array.isArray(raw.collection) || raw.collection.length < 5 || !validIds(raw.collection, cards) || !validIds(raw.seen, cards) || !validIds(raw.defeated, rivals) || !validIds(raw.visited, finds) || !validCount(raw.wins) || !validCount(raw.losses)) {
+    throw new Error('This save contains invalid or unrecognized game data.');
+  }
+  return normalizeSave(raw);
 }
 
 export function resetSave(): Save {
