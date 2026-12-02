@@ -1,0 +1,255 @@
+@import "tailwindcss";
+
+:root {
+  --sand: #f3e2b3;
+  --sea: #1fa7c9;
+  --deep: #0b4f7a;
+  --gold: #f0c35a;
+}
+
+html, body, #root { height: 100%; }
+
+body {
+  margin: 0;
+  font-family: Verdana, Geneva, Tahoma, sans-serif;
+  background: #06324f;
+  color: #fff;
+  image-rendering: pixelated;
+  overflow: hidden;
+}
+
+/* PS2 feel: slightly soft, scanlines, low-res upscaled art */
+.ps2-screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.ps2-screen::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0px,
+    rgba(0, 0, 0, 0) 2px,
+    rgba(0, 0, 0, 0.14) 3px
+  );
+  mix-blend-mode: multiply;
+  z-index: 50;
+}
+.ps2-screen::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.45) 100%);
+  z-index: 49;
+}
+
+.pix { image-rendering: pixelated; image-rendering: crisp-edges; }
+
+/* Classic blue gradient menu window with bevelled border */
+.win {
+  background: linear-gradient(180deg, rgba(20, 70, 130, 0.92) 0%, rgba(6, 30, 70, 0.95) 100%);
+  border: 2px solid #cfe3ff;
+  outline: 2px solid #163a6b;
+  box-shadow: inset 0 0 0 1px #4d7fc0, 0 4px 0 rgba(0, 0, 0, 0.4);
+  border-radius: 4px;
+}
+
+.win-sand {
+  background: linear-gradient(180deg, #fff3cf 0%, #f0d894 100%);
+  border: 2px solid #fff;
+  outline: 2px solid #8a6a2a;
+  box-shadow: inset 0 0 0 1px #c9a85a, 0 4px 0 rgba(0, 0, 0, 0.4);
+  color: #3a2a10;
+  border-radius: 4px;
+}
+
+.ps2-title {
+  font-family: Georgia, "Times New Roman", serif;
+  letter-spacing: 0.05em;
+  text-shadow: 0 2px 0 #0b2d4f, 0 0 12px rgba(255, 230, 150, 0.6);
+}
+
+.txt-shadow { text-shadow: 1px 1px 0 #000, 0 0 6px rgba(0,0,0,.6); }
+
+.btn {
+  font-family: Georgia, serif;
+  letter-spacing: 0.08em;
+  background: linear-gradient(180deg, #ffe9a8 0%, #e9b94a 50%, #c48f22 51%, #f0c35a 100%);
+  color: #3a2300;
+  border: 2px solid #fff6d9;
+  outline: 2px solid #6b4a10;
+  box-shadow: 0 3px 0 #3a2300;
+  padding: 0.5rem 1.4rem;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: transform 0.05s;
+}
+.btn:hover { filter: brightness(1.1); }
+.btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #3a2300; }
+.btn:disabled { filter: grayscale(0.7) brightness(0.8); cursor: default; }
+.btn-blue {
+  background: linear-gradient(180deg, #bfe7ff 0%, #3fa9dc 50%, #1a7cb0 51%, #4fb8e6 100%);
+  color: #04243a;
+  border-color: #e7f6ff;
+  outline-color: #0b3d5c;
+  box-shadow: 0 3px 0 #04243a;
+}
+
+/* cursor hand like PS2 menus */
+.cursor-hand { animation: bob 0.6s ease-in-out infinite alternate; }
+@keyframes bob { from { transform: translateX(0); } to { transform: translateX(5px); } }
+
+/* Card */
+.card {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 3px solid;
+  box-shadow: 0 3px 0 rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.4);
+  user-select: none;
+}
+.card-player { border-color: #7fd7ff; background: linear-gradient(180deg, #2c8fd0, #0a3d70); }
+.card-enemy  { border-color: #ffb4a0; background: linear-gradient(180deg, #d9654a, #6e1f14); }
+.card img { width: 100%; height: 100%; object-fit: cover; }
+.card-rank {
+  font-family: Georgia, serif;
+  font-weight: 900;
+  color: #fff1bd;
+  text-shadow:
+    2px 2px 0 #000,
+    -2px -2px 0 #000,
+    2px -2px 0 #000,
+    -2px 2px 0 #000,
+    0 2px 4px rgba(0, 0, 0, 0.95);
+  line-height: 1;
+}
+
+.rank-quadrant {
+  background: radial-gradient(circle at center, rgba(0, 0, 0, 0.38) 0%, rgba(0, 0, 0, 0.16) 55%, transparent 100%);
+  border-radius: 50%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  justify-items: center;
+  align-items: center;
+}
+.rank-top { grid-column: 2; grid-row: 1; }
+.rank-right { grid-column: 3; grid-row: 2; }
+.rank-bottom { grid-column: 2; grid-row: 3; }
+.rank-left { grid-column: 1; grid-row: 2; }
+.card-flip { animation: flip 0.45s ease; }
+@keyframes flip {
+  0% { transform: rotateY(0) scale(1); filter: brightness(1); }
+  50% { transform: rotateY(90deg) scale(1.1); filter: brightness(2); }
+  100% { transform: rotateY(0) scale(1); filter: brightness(1); }
+}
+.card-selected { transform: translateY(-10px) scale(1.05); box-shadow: 0 0 0 3px #fff, 0 0 18px #ffe28a; }
+.card-back {
+  background:
+    repeating-linear-gradient(45deg, rgba(255,255,255,.08) 0 6px, transparent 6px 12px),
+    linear-gradient(180deg, #1c5f8f, #082c4c);
+}
+
+.cell {
+  background: linear-gradient(180deg, rgba(255, 248, 220, 0.25), rgba(255, 230, 170, 0.12));
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.35);
+}
+.cell-open:hover { background: rgba(255, 240, 180, 0.45); cursor: pointer; }
+
+/* Card sizes follow the window height, so the board stays large but clear of the HUD. */
+.game-screen { overflow-y: auto; }
+.game-arena {
+  --board-card-w: 168px;
+  --hand-card-w: 112px;
+}
+.game-hand-card { width: var(--hand-card-w); aspect-ratio: 3 / 4; flex: none; }
+.game-hand-card + .game-hand-card { margin-top: -12px; }
+.game-hand-card:hover, .game-hand-card:focus-within { position: relative; z-index: 2; }
+.game-board-cell { width: var(--board-card-w); aspect-ratio: 3 / 4; flex: none; }
+.binder-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 12px; }
+
+@media (max-height: 1000px) {
+  .game-arena { --board-card-w: 148px; --hand-card-w: 102px; }
+}
+@media (max-height: 900px) {
+  .game-arena { --board-card-w: 132px; --hand-card-w: 92px; }
+}
+@media (max-height: 760px) {
+  .game-arena { --board-card-w: 124px; --hand-card-w: 88px; }
+}
+@media (max-height: 680px) {
+  .game-arena { --board-card-w: 108px; --hand-card-w: 74px; }
+}
+@media (max-height: 600px) {
+  .game-arena { --board-card-w: 92px; --hand-card-w: 62px; }
+}
+@media (max-width: 700px) {
+  .game-arena { --board-card-w: min(19vw, 96px); --hand-card-w: min(13vw, 62px); }
+}
+@media (max-width: 520px) {
+  .game-arena {
+    --board-card-w: min(20vw, 84px);
+    --hand-card-w: min(14vw, 56px);
+  }
+}
+
+/* Drag and drop */
+.card-draggable {
+  cursor: grab;
+  transition: transform 0.18s ease, opacity 0.18s ease, filter 0.18s ease;
+}
+.card-draggable:hover { transform: translateY(-3px); }
+.card-draggable:active { cursor: grabbing; }
+.card-dragging {
+  opacity: 0.45;
+  transform: scale(1.07) rotate(-3deg);
+  filter: brightness(1.18) saturate(1.15);
+}
+.card-dragging .card {
+  box-shadow: 0 18px 28px rgba(0, 0, 0, 0.45), 0 0 22px rgba(255, 220, 120, 0.8);
+}
+.cell-drop-ready {
+  border-color: rgba(255, 238, 170, 0.95);
+  background: linear-gradient(180deg, rgba(255, 250, 215, 0.5), rgba(255, 225, 150, 0.28));
+}
+.cell-drop-hover {
+  transform: scale(1.045);
+  background: rgba(255, 244, 190, 0.68);
+  box-shadow: 0 0 0 3px #fff, 0 0 24px rgba(255, 210, 80, 0.9), inset 0 0 14px rgba(120, 70, 0, 0.25);
+}
+.card-placed { animation: card-place 0.38s cubic-bezier(0.2, 1.35, 0.4, 1); transform-origin: center; }
+@keyframes card-place {
+  0% { transform: translateY(-22px) scale(1.14) rotate(-2deg); opacity: 0.55; filter: brightness(1.7); }
+  70% { transform: translateY(2px) scale(0.98); opacity: 1; }
+  100% { transform: translateY(0) scale(1); opacity: 1; filter: brightness(1); }
+}
+
+.pin { transform: translate(-50%, -100%); }
+/* Keep the click target still while the marker itself gently glows. */
+.pin > :first-child { animation: pin-shimmer 1.4s ease-in-out infinite alternate; }
+@keyframes pin-shimmer {
+  from { filter: drop-shadow(0 0 0 rgba(255, 231, 145, 0)); }
+  to { filter: drop-shadow(0 0 7px rgba(255, 231, 145, 0.7)); }
+}
+
+.fade-in { animation: fade 0.5s ease; }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+.start-screen {
+  overflow-y: auto;
+  background: #7dcfe4 url('/img/bg-beach.jpg') center top / cover no-repeat;
+}
+
+@media (max-width: 520px) and (max-height: 650px) {
+  .pin[data-pin='yevu'], .pin[data-pin='terrace'] { top: 242px !important; left: 17% !important; }
+}
+
+.shine { animation: shine 2s linear infinite; }
+@keyframes shine { 0%,100% { filter: brightness(1); } 50% { filter: brightness(1.35); } }
