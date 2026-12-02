@@ -12,7 +12,6 @@
     "test": "node --test tests/game.test.mjs tests/desktop.test.mjs",
     "dist": "npm run build && electron-builder --win",
     "dist:portable": "npm run build && electron-builder --win portable",
-    "dist:nsis": "npm run build && electron-builder --win nsis",
     "desktop": "npm run build && electron .",
     "smoke:desktop": "npm run build && node tests/run-electron-smoke.cjs"
   },
@@ -48,18 +47,9 @@
     },
     "win": {
       "target": [
-        "nsis",
         "portable"
       ],
       "icon": "build/icon.ico"
-    },
-    "nsis": {
-      "artifactName": "Tidal-Triad-Setup-${version}.${ext}",
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
-      "createStartMenuShortcut": true,
-      "shortcutName": "Tidal Triad"
     },
     "portable": {
       "artifactName": "Tidal-Triad-Portable-${version}.${ext}"

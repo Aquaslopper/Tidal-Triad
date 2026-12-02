@@ -8,10 +8,12 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 
-test('Windows installer configuration matches electron-builder schema', async () => {
+test('Windows build configuration produces only the portable app', async () => {
   const { validateConfiguration } = require('app-builder-lib/out/util/config/config');
   const { build } = require('../package.json');
   await validateConfiguration(build, { isEnabled: false, add() {} });
+  assert.deepEqual(build.win.target, ['portable']);
+  assert.equal(build.nsis, undefined);
 });
 
 // Exercise the shell's setup and protocol handler without launching Electron.

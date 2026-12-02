@@ -5,14 +5,15 @@ export type BgTheme = 'beach' | 'blitz' | 'temple' | 'moonflow';
 interface Props {
   theme?: BgTheme;
   showPyreflies?: boolean;
+  image?: string;
 }
 
-export default function GameBackground({ theme = 'beach', showPyreflies = true }: Props) {
+export default function GameBackground({ theme = 'beach', showPyreflies = true, image = './img/bg-beach.jpg' }: Props) {
   if (theme === 'blitz') {
     return (
       <div className="absolute inset-0 overflow-hidden pointer-events-none select-none">
         <img
-          src="./img/bg-beach.jpg"
+          src={image}
           className="pix absolute inset-0 w-full h-full object-cover"
           style={{ filter: 'saturate(1.35) brightness(1.12)' }}
           alt=""
@@ -28,7 +29,7 @@ export default function GameBackground({ theme = 'beach', showPyreflies = true }
     return (
       <div className="absolute inset-0 overflow-hidden pointer-events-none select-none">
         <img
-          src="./img/bg-beach.jpg"
+          src={image}
           className="pix absolute inset-0 w-full h-full object-cover"
           style={{ filter: 'saturate(1.15) brightness(1.08)' }}
           alt=""
@@ -44,7 +45,7 @@ export default function GameBackground({ theme = 'beach', showPyreflies = true }
     return (
       <div className="absolute inset-0 overflow-hidden pointer-events-none select-none">
         <img
-          src="./img/bg-beach.jpg"
+          src={image}
           className="pix absolute inset-0 w-full h-full object-cover"
           style={{ filter: 'hue-rotate(18deg) saturate(1.25) brightness(1.1)' }}
           alt=""
@@ -60,7 +61,7 @@ export default function GameBackground({ theme = 'beach', showPyreflies = true }
   return (
     <div className="absolute inset-0 overflow-hidden pointer-events-none select-none">
       <img
-        src="./img/bg-beach.jpg"
+        src={image}
         className="pix absolute inset-0 w-full h-full object-cover"
         style={{ filter: 'saturate(1.25) brightness(1.08)' }}
         alt=""

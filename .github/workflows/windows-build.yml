@@ -21,16 +21,13 @@ jobs:
       - run: npm test
       - run: npm run smoke:desktop
       - run: npm run dist
-      - name: Verify both executables exist
+      - name: Verify portable executable exists
         shell: pwsh
         run: |
-          if (-not (Get-ChildItem release/Tidal-Triad-Setup-*.exe)) { throw 'Missing installer' }
           if (-not (Get-ChildItem release/Tidal-Triad-Portable-*.exe)) { throw 'Missing portable executable' }
-      - name: Upload Windows executables
+      - name: Upload portable Windows executable
         uses: actions/upload-artifact@v4
         with:
           name: tidal-triad-windows
-          path: |
-            release/Tidal-Triad-Setup-*.exe
-            release/Tidal-Triad-Portable-*.exe
+          path: release/Tidal-Triad-Portable-*.exe
           if-no-files-found: error
