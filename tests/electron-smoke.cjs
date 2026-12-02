@@ -35,6 +35,23 @@ app.whenReady().then(async () => {
       image.onerror = () => reject(new Error('Image failed to load: ' + name));
       image.src = './img/' + name + '.jpg';
     })));
+    const optionsButton = [...document.querySelectorAll('button')].find(button => button.textContent.includes('Options'));
+    if (!optionsButton) throw new Error('Options entry not found');
+    optionsButton.click();
+    await waitFor(() => document.querySelector('#master-volume'));
+    const volume = document.querySelector('#master-volume');
+    if (!document.body.innerText.includes('Export Save') || !document.body.innerText.includes('Load Backup') || !document.body.innerText.includes('Fullscreen')) {
+      throw new Error('Options controls missing');
+    }
+    if (${JSON.stringify(process.env.TIDAL_SMOKE_PHASE)} === 'write') {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(volume, '35');
+      volume.dispatchEvent(new Event('input', { bubbles: true }));
+      await waitFor(() => localStorage.getItem('tidal-triad-volume-v1') === '0.35');
+    } else if (volume.value !== '35') {
+      throw new Error('Master volume did not survive restart');
+    }
+    [...document.querySelectorAll('button')].find(button => button.textContent.trim() === 'Back').click();
+    await waitFor(() => document.body.innerText.includes('Island Map'));
     const key = 'tidal-triad-save-v1';
     if (${JSON.stringify(process.env.TIDAL_SMOKE_PHASE)} === 'write') {
       const save = JSON.parse(localStorage.getItem(key));

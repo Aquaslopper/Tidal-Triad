@@ -3,17 +3,18 @@ import { sound } from '../game/sound';
 import GameBackground from './GameBackground';
 
 interface Props {
-  onNav: (s: 'map' | 'free' | 'tutorial' | 'collection' | 'story') => void;
+  onNav: (s: 'map' | 'free' | 'tutorial' | 'collection' | 'story' | 'options') => void;
   onReset: () => void;
   stats: { wins: number; losses: number; cards: number };
 }
 
-const ITEMS: { key: 'map' | 'free' | 'tutorial' | 'collection' | 'story'; label: string; desc: string }[] = [
+const ITEMS: { key: 'map' | 'free' | 'tutorial' | 'collection' | 'story' | 'options'; label: string; desc: string }[] = [
   { key: 'map', label: 'Island Map', desc: 'Journey across Spira and challenge legendary rivals' },
   { key: 'free', label: 'Free Game', desc: 'Casual beach match with your chosen 5 cards' },
   { key: 'collection', label: 'Card Binder', desc: 'Archive all 60 cards, even those lost in a match' },
   { key: 'story', label: 'Pilgrimage Chronicles', desc: 'Slice-of-life tales & memories from the journey' },
   { key: 'tutorial', label: 'How to Play', desc: 'Rules, SAME / PLUS combos, and practice match' },
+  { key: 'options', label: 'Options', desc: 'Volume, display, and save backups' },
 ];
 
 export default function StartScreen({ onNav, onReset, stats }: Props) {
@@ -48,10 +49,10 @@ export default function StartScreen({ onNav, onReset, stats }: Props) {
             <button
               onClick={toggleSound}
               className="win px-2.5 py-1 text-xs hover:bg-white/10 flex items-center gap-1.5"
-              title="Toggle Audio Effects"
+              title="Mute or unmute all sound"
             >
               <span>{muted ? '🔇' : '🔊'}</span>
-              <span>{muted ? 'SFX Off' : 'SFX On'}</span>
+              <span>{muted ? 'Sound Off' : 'Sound On'}</span>
             </button>
             <button
               onClick={toggleOceanAmbient}
