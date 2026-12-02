@@ -32,7 +32,7 @@ export default function MapScreen({ defeated, visited, collection, onChallenge, 
     <div className="ps2-screen fade-in">
       {/* World Map Backdrop */}
       <img
-        src="/img/map-island.jpg"
+        src="./img/map-island.jpg"
         className="pix absolute inset-0 w-full h-full object-cover"
         alt="Island Map"
       />

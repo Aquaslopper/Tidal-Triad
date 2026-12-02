@@ -89,7 +89,7 @@ export default function Card({
     >
       {/* 3D Creature Render with filter variations */}
       <img
-        src={`/img/${card.art}.jpg`}
+        src={`./img/${card.art}.jpg`}
         alt={card.name}
         className="pix w-full h-full object-cover"
         style={{ filter: card.filter || undefined }}

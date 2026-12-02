@@ -1,0 +1,36 @@
+name: Windows build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run smoke:desktop
+      - run: npm run dist
+      - name: Verify both executables exist
+        shell: pwsh
+        run: |
+          if (-not (Get-ChildItem release/Tidal-Triad-Setup-*.exe)) { throw 'Missing installer' }
+          if (-not (Get-ChildItem release/Tidal-Triad-Portable-*.exe)) { throw 'Missing portable executable' }
+      - name: Upload Windows executables
+        uses: actions/upload-artifact@v4
+        with:
+          name: tidal-triad-windows
+          path: |
+            release/Tidal-Triad-Setup-*.exe
+            release/Tidal-Triad-Portable-*.exe
+          if-no-files-found: error
