@@ -40,8 +40,12 @@ app.whenReady().then(async () => {
     optionsButton.click();
     await waitFor(() => document.querySelector('#master-volume'));
     const volume = document.querySelector('#master-volume');
-    if (!document.body.innerText.includes('Export Save') || !document.body.innerText.includes('Load Backup') || !document.body.innerText.includes('Fullscreen')) {
-      throw new Error('Options controls missing');
+    // The .btn CSS uppercases rendered text, so innerText is not a reliable
+    // way to match the actual button labels. Inspect the options buttons instead.
+    const options = document.querySelector('[aria-labelledby="options-title"]');
+    const labels = options ? [...options.querySelectorAll('button')].map(button => button.textContent.trim()) : [];
+    for (const label of ['Export Save', 'Load Backup', 'Fullscreen']) {
+      if (!labels.includes(label)) throw new Error('Options button missing: ' + label + '. Found: ' + labels.join(', '));
     }
     if (${JSON.stringify(process.env.TIDAL_SMOKE_PHASE)} === 'write') {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(volume, '35');
