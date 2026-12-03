@@ -91,12 +91,14 @@ Requirements: **Node.js 22.12 or newer** and npm.
 | `npm test` | Runs all unit tests (game logic + desktop shell tests) |
 | `npm run desktop` | Builds the web game, then opens it in an Electron window |
 | `npm run smoke:desktop` | Builds, then runs the automated Electron smoke test |
-| `npm run dist` | Builds the Windows release (installer + portable) into `release/` |
-| `npm run dist:portable` | Builds only the portable `.exe` |
+| `npm run dist` | Builds the Windows release (portable EXE + external `assets/img/`) into `release/` |
+| `npm run dist:portable` | Same Windows release build (portable is the only configured target) |
 
 A successful web build produces a single self-contained `dist/index.html`
 (JavaScript and CSS are inlined into it) plus the image files in `dist/img/`.
-The desktop app serves that same `dist/` folder — see Section 14.
+The browser and the unpackaged desktop app serve that `dist/` folder directly.
+The packaged Windows app is different: its images live outside the app bundle
+in `assets/img/` beside the launcher EXE — see Section 14.
 
 ---
 
@@ -105,7 +107,7 @@ The desktop app serves that same `dist/` folder — see Section 14.
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │  Electron shell (main.cjs)  ── desktop only                  │
-│  · serves dist/ via a custom tidal:// protocol               │
+│  · serves dist/ + external assets/img via tidal:// protocol  │
 │  · owns the window, the music file picker (IPC)              │
 ├─────────────────────────────────────────────────────────────┤
 │  React UI (src/components/*, src/App.tsx)                    │
@@ -145,6 +147,9 @@ tidal-triad/
 ├── tsconfig.json               Strict TypeScript settings
 ├── main.cjs                    Electron main process (window, protocol, IPC)
 ├── preload.cjs                 Tiny secure bridge exposed to the renderer
+├── asset-paths.cjs             Resolves the external image folder for packaged builds
+├── scripts/
+│   └── stage-windows-release.cjs  Stages EXE + assets/img into the release folder
 ├── README.md                   Setup, Windows build, verification checklist
 ├── MUSIC.md                    How the user-music feature works for players
 ├── build/
@@ -195,6 +200,8 @@ tidal-triad/
     ├── game.test.mjs           Rules, save migration, rewards, coverage tests
     ├── rules.test.mjs          Elemental, Same Wall, Combo, original-ranks edge cases
     ├── desktop.test.mjs        Electron shell contract tests
+    ├── asset-paths.test.mjs    External image folder resolution + traversal tests
+    ├── electron-smoke.cjs      In-Electron checks run by the smoke launcher
     └── run-electron-smoke.cjs  Launches the real app twice; checks persistence
 ```
 
@@ -214,7 +221,10 @@ tidal-triad/
    the player always has at least five playable cards.
 4. **Relative asset paths.** Images are referenced as `./img/…` so the same
    build works from a web server root, from `file://`, and from the desktop
-   app's custom protocol. Never reintroduce absolute `/img/…` paths.
+   app's custom protocol. Never reintroduce absolute `/img/…` paths. The
+   packaged Windows shell maps those same `./img/…` requests to the external
+   `assets/img/` folder beside the EXE, so the renderer needs no
+   platform-specific URLs.
 5. **The desktop origin is sacred.** The Electron app serves the game from
    the fixed origin `tidal://game`. Saves (localStorage) are tied to that
    origin. Changing the app name, identifier or origin starts a fresh save
@@ -592,16 +602,28 @@ and the dialogue bar at every size.
 
 ---
 
-## 14. Desktop shell: Electron (`main.cjs`, `preload.cjs`)
+## 14. Desktop shell: Electron (`main.cjs`, `preload.cjs`, `asset-paths.cjs`)
 
 The desktop app is a thin, hardened shell around the web build:
 
 - **Custom protocol.** The main process registers a privileged `tidal://`
   scheme and serves the `dist/` folder from it, with an explicit
-  path-traversal guard (requests escaping the dist folder get a 404). The
+  path-traversal guard (requests escaping the served folder get a 404). The
   game is loaded from the fixed URL `tidal://game/index.html`. Because the
   origin never changes, `localStorage` saves are stable even when the
   portable build unpacks to a different temp folder on each launch.
+- **External image assets.** In the packaged Windows app, image requests
+  (`/img/...`) are served from `assets/img/` beside the launcher EXE instead
+  of from the app bundle. `asset-paths.cjs` resolves that folder: the
+  portable launcher extracts the app to a temp directory, so
+  `process.execPath` points at the disposable copy and electron-builder's
+  `PORTABLE_EXECUTABLE_DIR` is the reliable anchor; non-portable packaged
+  builds fall back to the executable's directory. `pathToFileURL` keeps
+  install paths with spaces working, and the same traversal guard applies.
+  Unpackaged runs (`npm run desktop`, smoke tests) return `null` from the
+  resolver and keep serving `dist/img/`. If the external folder is missing,
+  the app shows an error dialog naming the expected path and image requests
+  return an explanatory 404; the title-screen shell itself still loads.
 - **Window.** 1280×800, minimum 900×600, menu bar removed/hidden, dark
   beach-toned background while loading.
 - **Security posture.** `nodeIntegration` off, `contextIsolation` on,
@@ -614,11 +636,21 @@ The desktop app is a thin, hardened shell around the web build:
   dialog with an audio-extension filter, enforces the 25 MB cap, and
   returns the file's name + base64 data to the renderer.
 - **Packaging** is configured in the `build` key of `package.json`
-  (appId `com.tidaltriad.app`, product name "Tidal Triad", output to
-  `release/`, icon from `build/icon.ico`). `npm run dist` builds the
-  Windows targets; see `README.md` for details. **Never change the appId,
-  product name or protocol origin after release** — that is what keeps
-  existing players' saves attached to the app.
+  (appId `com.tidaltriad.app`, product name "Tidal Triad", icon from
+  `build/icon.ico`). `dist/**` is bundled except `dist/img/**`, and
+  `asset-paths.cjs` is included alongside `main.cjs`/`preload.cjs`.
+  electron-builder writes its intermediate portable output to
+  `release/portable/`; `scripts/stage-windows-release.cjs` then assembles
+  the distributable folder `release/Tidal-Triad-<version>/` containing
+  `Tidal-Triad.exe` and `assets/img/`, verifies every source image was
+  copied, and removes the intermediate output. Zip that folder for
+  distribution. **Portable-target limitation:** the launcher is a single
+  self-extracting EXE, so it cannot carry sibling files itself — the
+  `assets` folder must always travel with it, and moving the EXE alone
+  loses the artwork. See `README.md` for the build command and verification
+  checklist. **Never change the appId, product name or protocol origin
+  after release** — that is what keeps existing players' saves attached to
+  the app.
 
 ---
 
@@ -644,13 +676,21 @@ with esbuild on the fly — no extra test framework to install.
   edge matching, the original-printed-ranks rule for Same/Plus under
   Elemental, and AI/placement elemental consistency.
 - **`tests/desktop.test.mjs`** — contract tests for the Electron shell
-  (protocol, window, IPC behavior) without launching a GUI.
+  (protocol, window, IPC behavior) without launching a GUI. It also checks
+  that a packaged portable run serves images from `assets/` beside the
+  launcher EXE, that a missing assets folder produces an error dialog, and
+  that images stay excluded from the app bundle.
+- **`tests/asset-paths.test.mjs`** — resolution rules for the external
+  image folder: unpackaged vs. portable vs. non-portable packaged runs,
+  `PORTABLE_EXECUTABLE_DIR` handling, paths with spaces, and traversal
+  rejection for both POSIX and Windows path semantics.
 - **`tests/run-electron-smoke.cjs`** — launches the real desktop app twice
-  against a temporary profile and verifies the title screen, all ten
+  against a temporary profile and verifies the title screen, all fifteen
   images, and that saves persist between launches.
 - **`.github/workflows/windows-build.yml`** — on push: installs, runs the
-  tests and smoke test, builds the Windows executables, and uploads them as
-  the `tidal-triad-windows` artifact for manual verification.
+  tests and smoke test, builds the Windows distribution folder, verifies it
+  contains the EXE and all 15 images, and uploads it as the
+  `tidal-triad-windows` artifact for manual verification.
 
 When you change rules, rewards or the save schema, expect these tests to
 fail first — that is them doing their job. Update the test only when the
@@ -716,7 +756,8 @@ forward instead of discarding it.
 | Symptom | Likely cause / fix |
 |---|---|
 | Blank window in Electron | `dist/` missing or stale — run `npm run build` (the `desktop`/`dist` scripts do this for you). Check the protocol handler serves `tidal://game/index.html`. |
-| Broken images | Absolute `/img/…` paths crept back in, or a referenced file is missing from `public/img/`. Keep paths relative (`./img/…`) and ship the whole `dist/img` folder. |
+| Broken images | Browser/dev: absolute `/img/…` paths crept back in, or a referenced file is missing from `public/img/` — keep paths relative (`./img/…`) and ship `dist/img`. Packaged Windows: the external `assets` folder is not beside `Tidal-Triad.exe` — restore it from the release folder. |
+| "Missing image assets" dialog | The packaged app could not find `assets/img` next to the launcher EXE. Keep the whole distribution folder together; portable builds locate it through `PORTABLE_EXECUTABLE_DIR`, not the temp extraction. |
 | No sound at first | Autoplay policy: audio starts after the first click/menu choice. This is by design; verify the toggles on the title screen. |
 | Saves "disappeared" | Browser saves and desktop saves are separate profiles by design. In the desktop app, changing appId/origin/product name also starts a new profile — don't change them after release. |
 | Board covers the HUD/dialogue | Card-size variables in `index.css` were changed. Re-check the height breakpoints at several window sizes (Section 13). |

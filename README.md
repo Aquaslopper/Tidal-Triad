@@ -31,15 +31,31 @@ npm test
 npm run dist
 ```
 
-The build produces one distributable: `release/Tidal-Triad-Portable-1.0.0.exe`. It bundles Chromium and the game assets, so players do not need Node, a browser, a server, WebView2, or an installer. Builds are unsigned; Windows SmartScreen may warn when running them.
+The build produces a self-contained distribution folder:
 
-GitHub Actions runs the tests, an Electron smoke test, and the Windows build, then uploads only the portable executable as the `tidal-triad-windows` workflow artifact. The smoke test opens the desktop shell twice with a temporary profile to check the title screen, all fifteen images, and save persistence. It does not test the packaged executable or replace manual Windows verification. Run the workflow after pushing the branch, then download the artifact from that run's Actions page. The workflow does not publish a release.
+```text
+release/Tidal-Triad-1.0.0/
+├── Tidal-Triad.exe          Portable launcher (Chromium + game code)
+└── assets/
+    └── img/                 The 15 images the game loads at runtime
+```
+
+Zip the whole `Tidal-Triad-1.0.0` folder for distribution. Players do not need Node, a browser, a server, WebView2, or an installer.
+
+**The images are intentionally not bundled inside the EXE.** The packaged app reads them from `assets/img` beside `Tidal-Triad.exe`. Keep that folder next to the executable; moving the EXE on its own leaves the game without artwork. The portable launcher extracts the app to a temporary directory, so the shell locates the real EXE folder through electron-builder's `PORTABLE_EXECUTABLE_DIR` (with the executable directory as a fallback for non-portable builds). Paths containing spaces are supported. If the assets folder is missing, the app shows a clear error dialog instead of silently rendering a broken title screen.
+
+The browser and local development builds are unchanged: Vite still serves/copies `public/img` to `dist/img`, and the renderer keeps its existing `./img/...` references.
+
+Builds are unsigned; Windows SmartScreen may warn when running them.
+
+GitHub Actions runs the tests, an Electron smoke test, and the Windows build, then uploads the whole `Tidal-Triad-*` distribution folder as the `tidal-triad-windows` workflow artifact. The smoke test opens the desktop shell twice with a temporary profile to check the title screen, all fifteen images, and save persistence. It does not test the packaged executable or replace manual Windows verification. Run the workflow after pushing the branch, then download the artifact from that run's Actions page. The workflow does not publish a release.
 
 ## Windows verification checklist
 
 Before distribution, test the portable build on a clean Windows machine:
 
-- Launch and check the window, taskbar/Explorer icons, and all fifteen images.
+- Copy the whole `Tidal-Triad-1.0.0` folder to a path containing spaces and launch `Tidal-Triad.exe`; check the window, taskbar/Explorer icons, and all fifteen images.
+- Temporarily rename `assets` and relaunch: an error dialog should name the expected folder. Restore it afterwards.
 - Try menu sounds, surf and sound toggles, the master volume, fullscreen, and a full Nalu match with drag, click, and keyboard input.
 - Export a backup and load it again; verify invalid files and cancelled imports do not replace progress.
 - Win a card and visit a shore; quit and relaunch and verify the collection and progress persist. Sound toggles are session-only and are not part of the saved data.

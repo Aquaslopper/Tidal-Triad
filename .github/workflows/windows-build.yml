@@ -21,13 +21,17 @@ jobs:
       - run: npm test
       - run: npm run smoke:desktop
       - run: npm run dist
-      - name: Verify portable executable exists
+      - name: Verify Windows distribution layout
         shell: pwsh
         run: |
-          if (-not (Get-ChildItem release/Tidal-Triad-Portable-*.exe)) { throw 'Missing portable executable' }
-      - name: Upload portable Windows executable
+          $dir = Get-ChildItem release -Directory -Filter 'Tidal-Triad-*' | Select-Object -First 1
+          if (-not $dir) { throw 'Missing distribution folder' }
+          if (-not (Test-Path (Join-Path $dir.FullName 'Tidal-Triad.exe'))) { throw 'Missing game executable' }
+          $images = Get-ChildItem (Join-Path $dir.FullName 'assets/img') -File
+          if ($images.Count -ne 15) { throw "Expected 15 images, found $($images.Count)" }
+      - name: Upload Windows distribution
         uses: actions/upload-artifact@v4
         with:
           name: tidal-triad-windows
-          path: release/Tidal-Triad-Portable-*.exe
+          path: release/Tidal-Triad-*/
           if-no-files-found: error

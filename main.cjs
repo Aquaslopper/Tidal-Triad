@@ -2,9 +2,11 @@
 // keeps localStorage in the same place even when a portable build is unpacked
 // to a different temporary directory on each launch.
 const { app, BrowserWindow, Menu, dialog, ipcMain, net, protocol } = require('electron');
+const { existsSync } = require('node:fs');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
+const { isImageRequest, resolveAssetsRoot, resolveRequestFile } = require('./asset-paths.cjs');
 
 const MAX_MUSIC_BYTES = 25 * 1024 * 1024;
 const MUSIC_EXTENSIONS = ['mp3', 'ogg', 'wav', 'm4a', 'aac', 'flac', 'opus', 'webm'];
@@ -63,16 +65,50 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
-  const root = path.join(__dirname, 'dist');
+  const distRoot = path.join(__dirname, 'dist');
+  // In the packaged Windows app this resolves to `<exe folder>/assets`, using
+  // PORTABLE_EXECUTABLE_DIR for the portable target (the EXE itself runs from
+  // a temp extraction). Unpackaged runs return null and keep using dist/img.
+  const assetsRoot = resolveAssetsRoot({
+    isPackaged: app.isPackaged === true,
+    execPath: process.execPath,
+    env: process.env,
+  });
+  const assetsImageRoot = assetsRoot === null ? null : path.join(assetsRoot, 'img');
+  const assetsAvailable = assetsImageRoot === null || existsSync(assetsImageRoot);
+  if (assetsImageRoot !== null && !assetsAvailable) {
+    dialog.showErrorBox(
+      'Tidal Triad — missing image assets',
+      `The image assets folder was not found:\n${assetsImageRoot}\n\n` +
+        'Keep the "assets/img" folder next to Tidal-Triad.exe, then restart the game.',
+    );
+  }
+
   protocol.handle('tidal', (request) => {
     try {
       const url = new URL(request.url);
       if (url.hostname !== 'game') return new Response('Not found', { status: 404 });
-      const file = path.resolve(root, '.' + decodeURIComponent(url.pathname));
-      const relative = path.relative(root, file);
-      if (relative === '..' || relative.startsWith('..' + path.sep) || path.isAbsolute(relative)) {
-        return new Response('Not found', { status: 404 });
+      const pathname = decodeURIComponent(url.pathname);
+
+      // Packaged app: image requests are served from the external assets
+      // folder beside the EXE. pathToFileURL handles install paths with
+      // spaces; the traversal guard keeps requests inside the assets folder.
+      if (assetsRoot !== null && isImageRequest(pathname)) {
+        if (!assetsAvailable) {
+          return new Response(
+            'Image assets are missing. Keep the "assets/img" folder next to Tidal-Triad.exe.',
+            { status: 404 },
+          );
+        }
+        const file = resolveRequestFile(assetsRoot, pathname);
+        if (file === null) return new Response('Not found', { status: 404 });
+        return net.fetch(pathToFileURL(file).toString());
       }
+
+      // Everything else (the game shell, and all images during development)
+      // comes from the bundled Vite output.
+      const file = resolveRequestFile(distRoot, pathname);
+      if (file === null) return new Response('Not found', { status: 404 });
       return net.fetch(pathToFileURL(file).toString());
     } catch {
       return new Response('Bad request', { status: 400 });
