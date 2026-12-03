@@ -12,6 +12,7 @@ const compiled = await build({
       export { normalizeVolume, loadVolume, saveVolume } from './src/game/settings.ts';
       export { sound } from './src/game/sound.ts';
       export { placeCard, countOwned, effectiveRank, normalizeRules, describeRules, DEFAULT_ELEMENTAL_BOARD } from './src/game/logic.ts';
+      export { comboDemoScenario, COMBO_DEMO_RULES } from './src/game/demo.ts';
       export { chooseMove } from './src/game/ai.ts';
       export { MATCH_BACKGROUNDS, pickMatchBackground } from './src/game/backgrounds.ts';
     `,
@@ -124,6 +125,16 @@ test('chained counts only cards captured purely by the chain reaction', () => {
   assert.equal(result.special, 'plus');
   assert.deepEqual([...result.flipped].sort(), [0, 1, 5]);
   assert.equal(result.chained, 1);
+});
+
+test('the combo demo scenario guarantees a SAME capture with a three-card chain', () => {
+  const { comboDemoScenario, COMBO_DEMO_RULES } = game;
+  const demo = comboDemoScenario();
+  const result = placeCard(demo.board, demo.targetCell, demo.card, 'player', COMBO_DEMO_RULES);
+  assert.equal(result.special, 'same');
+  // Seeds 1 and 5 (SAME), then the chain sweeps 0 (7>3), 8 (4>2) and 3 (4>2).
+  assert.deepEqual([...result.flipped].sort(), [0, 1, 3, 5, 8]);
+  assert.equal(result.chained, 3);
 });
 
 test('normalizeRules enforces the FF8 rule dependencies', () => {

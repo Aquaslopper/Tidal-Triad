@@ -50,7 +50,10 @@ cards flipped by those rules can chain-flip weaker neighbors as a **Combo** —
 an independent rule flag that only does something when SAME or PLUS is on,
 just like in FF8. In Free Game, a **match settings window** opens after the
 five cards are picked so you can toggle SAME, PLUS, COMBO, SAME WALL and
-ELEMENTAL yourself before the match starts.
+ELEMENTAL yourself before the match starts. Because chain-flips are rare in
+random matches, the settings window also has a **Combo demo**: a scripted
+board where one placement always produces a SAME capture plus a three-card
+chain (`src/game/demo.ts`, verified by the test suite).
 When the grid is full, whoever controls more cards (board cards plus the one
 left in hand) wins.
 
@@ -157,6 +160,7 @@ tidal-triad/
 │   ├── game/                   ← pure game logic (no React imports)
 │   │   ├── types.ts            Shared types: cards, rivals, board, rules
 │   │   ├── cards.ts            Card catalog, rival definitions, starter deck
+│   │   ├── demo.ts             Scripted combo-demo board (guaranteed chain)
 │   │   ├── logic.ts            Placement + flip resolution
 │   │   ├── ai.ts               Four AI personalities
 │   │   ├── exploration.ts      Seven shore-find stops
@@ -171,6 +175,7 @@ tidal-triad/
 │       ├── MapScreen.tsx       Island map: Rivals tab + Explore tab
 │       ├── DeckPicker.tsx      Choose exactly 5 cards for a match
 │       ├── MatchSettings.tsx   Free Game rule window (Same/Plus/Combo/…)
+│       ├── ComboDemo.tsx       Scripted one-placement chain-flip demo
 │       ├── GameBoard.tsx       The 3×3 match itself (largest component)
 │       ├── Card.tsx            Card face rendering (all sizes/contexts)
 │       ├── Collection.tsx      Card binder / archive browser
@@ -475,8 +480,11 @@ match (via `recordMatch`), claiming a shore find, opening the story log
   ELEMENTAL, watch the "Active rules" summary update live, then start the
   match with those rules. "Back to Deck" (or Escape) closes the window and
   keeps the picked hand; the chosen rules are remembered for the next Free
-  Game in the same session. Stake matches and the tutorial skip the window
-  and use their fixed rule sets.
+  Game in the same session. "▶ Combo Demo" opens `ComboDemo`, a scripted
+  overlay where tapping the glowing center space always triggers a
+  SAME capture plus a three-card chain, with the COMBO banner and fanfare.
+  Stake matches and the tutorial skip the settings window and use their
+  fixed rule sets.
 - **`GameBoard`** — the match itself (the largest component):
   - Score HUD (your count vs rival count, turn indicator, location, active
     rules, Quit button).

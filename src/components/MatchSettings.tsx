@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { describeRules, normalizeRules } from '../game/logic';
 import type { Rules } from '../game/types';
 import { sound } from '../game/sound';
+import ComboDemo from './ComboDemo';
 
 interface Props {
   opponentName: string;
@@ -100,17 +101,19 @@ function RuleToggle({ row, rules, onToggle }: { row: RuleRow; rules: Rules; onTo
  */
 export default function MatchSettings({ opponentName, initialRules, onStart, onClose }: Props) {
   const [rules, setRules] = useState<Rules>(() => normalizeRules(initialRules));
+  const [demoOpen, setDemoOpen] = useState(false);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      // The combo demo owns Escape while it is open.
+      if (event.key === 'Escape' && !demoOpen) {
         sound.cancel();
         onClose();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, [onClose, demoOpen]);
 
   const toggle = (key: RuleKey) => {
     sound.cursor();
@@ -166,6 +169,16 @@ export default function MatchSettings({ opponentName, initialRules, onStart, onC
             className="btn text-xs sm:text-sm"
             onClick={() => {
               sound.select();
+              setDemoOpen(true);
+            }}
+          >
+            ▶ Combo Demo
+          </button>
+          <button
+            type="button"
+            className="btn text-xs sm:text-sm"
+            onClick={() => {
+              sound.select();
               onStart(normalizeRules(rules));
             }}
           >
@@ -173,6 +186,15 @@ export default function MatchSettings({ opponentName, initialRules, onStart, onC
           </button>
         </div>
       </div>
+
+      {demoOpen && (
+        <ComboDemo
+          onClose={() => {
+            sound.cancel();
+            setDemoOpen(false);
+          }}
+        />
+      )}
     </div>
   );
 }
