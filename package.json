@@ -11,7 +11,7 @@
     "preview": "vite preview",
     "test": "node --test tests/game.test.mjs tests/rules.test.mjs tests/desktop.test.mjs tests/asset-paths.test.mjs",
     "dist": "npm run build && electron-builder --win && npm run stage:windows",
-    "dist:portable": "npm run build && electron-builder --win portable && npm run stage:windows",
+    "dist:dir": "npm run build && electron-builder --win dir && npm run stage:windows",
     "stage:windows": "node scripts/stage-windows-release.cjs",
     "desktop": "npm run build && electron .",
     "smoke:desktop": "npm run build && node tests/run-electron-smoke.cjs"
@@ -47,16 +47,13 @@
       "asset-paths.cjs"
     ],
     "directories": {
-      "output": "release/portable"
+      "output": "release/unpacked"
     },
     "win": {
       "target": [
-        "portable"
+        "dir"
       ],
       "icon": "build/icon.ico"
-    },
-    "portable": {
-      "artifactName": "Tidal-Triad-Portable-${version}.${ext}"
     }
   }
 }

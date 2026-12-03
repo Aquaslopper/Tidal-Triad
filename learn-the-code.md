@@ -91,8 +91,8 @@ Requirements: **Node.js 22.12 or newer** and npm.
 | `npm test` | Runs all unit tests (game logic + desktop shell tests) |
 | `npm run desktop` | Builds the web game, then opens it in an Electron window |
 | `npm run smoke:desktop` | Builds, then runs the automated Electron smoke test |
-| `npm run dist` | Builds the Windows release (portable EXE + external `assets/img/`) into `release/` |
-| `npm run dist:portable` | Same Windows release build (portable is the only configured target) |
+| `npm run dist` | Builds the Windows release (unpacked app + external `assets/img/`) into `release/` |
+| `npm run dist:dir` | Same Windows release build (unpacked dir is the only configured target) |
 
 A successful web build produces a single self-contained `dist/index.html`
 (JavaScript and CSS are inlined into it) plus the image files in `dist/img/`.
@@ -610,15 +610,11 @@ The desktop app is a thin, hardened shell around the web build:
   scheme and serves the `dist/` folder from it, with an explicit
   path-traversal guard (requests escaping the served folder get a 404). The
   game is loaded from the fixed URL `tidal://game/index.html`. Because the
-  origin never changes, `localStorage` saves are stable even when the
-  portable build unpacks to a different temp folder on each launch.
+  origin never changes, `localStorage` saves are stable across launches.
 - **External image assets.** In the packaged Windows app, image requests
-  (`/img/...`) are served from `assets/img/` beside the launcher EXE instead
-  of from the app bundle. `asset-paths.cjs` resolves that folder: the
-  portable launcher extracts the app to a temp directory, so
-  `process.execPath` points at the disposable copy and electron-builder's
-  `PORTABLE_EXECUTABLE_DIR` is the reliable anchor; non-portable packaged
-  builds fall back to the executable's directory. `pathToFileURL` keeps
+  (`/img/...`) are served from `assets/img/` beside the EXE instead
+  of from the app bundle. `asset-paths.cjs` resolves that folder using
+  the executable's directory. `pathToFileURL` keeps
   install paths with spaces working, and the same traversal guard applies.
   Unpackaged runs (`npm run desktop`, smoke tests) return `null` from the
   resolver and keep serving `dist/img/`. If the external folder is missing,
@@ -639,18 +635,16 @@ The desktop app is a thin, hardened shell around the web build:
   (appId `com.tidaltriad.app`, product name "Tidal Triad", icon from
   `build/icon.ico`). `dist/**` is bundled except `dist/img/**`, and
   `asset-paths.cjs` is included alongside `main.cjs`/`preload.cjs`.
-  electron-builder writes its intermediate portable output to
-  `release/portable/`; `scripts/stage-windows-release.cjs` then assembles
+  electron-builder writes its intermediate unpacked output to
+  `release/unpacked/`; `scripts/stage-windows-release.cjs` then assembles
   the distributable folder `release/Tidal-Triad-<version>/` containing
-  `Tidal-Triad.exe` and `assets/img/`, verifies every source image was
+  `Tidal Triad.exe`, the Electron runtime files, and `assets/img/`, verifies every source image was
   copied, and removes the intermediate output. Zip that folder for
-  distribution. **Portable-target limitation:** the launcher is a single
-  self-extracting EXE, so it cannot carry sibling files itself — the
-  `assets` folder must always travel with it, and moving the EXE alone
-  loses the artwork. See `README.md` for the build command and verification
-  checklist. **Never change the appId, product name or protocol origin
-  after release** — that is what keeps existing players' saves attached to
-  the app.
+  distribution. The `assets` folder must always travel with the app —
+  moving the EXE alone loses the artwork. See `README.md` for the build
+  command and verification checklist. **Never change the appId, product
+  name or protocol origin after release** — that is what keeps existing
+  players' saves attached to the app.
 
 ---
 
@@ -677,13 +671,12 @@ with esbuild on the fly — no extra test framework to install.
   Elemental, and AI/placement elemental consistency.
 - **`tests/desktop.test.mjs`** — contract tests for the Electron shell
   (protocol, window, IPC behavior) without launching a GUI. It also checks
-  that a packaged portable run serves images from `assets/` beside the
-  launcher EXE, that a missing assets folder produces an error dialog, and
-  that images stay excluded from the app bundle.
+  that a packaged run serves images from `assets/` beside the EXE, that a
+  missing assets folder produces an error dialog, and that images stay
+  excluded from the app bundle.
 - **`tests/asset-paths.test.mjs`** — resolution rules for the external
-  image folder: unpackaged vs. portable vs. non-portable packaged runs,
-  `PORTABLE_EXECUTABLE_DIR` handling, paths with spaces, and traversal
-  rejection for both POSIX and Windows path semantics.
+  image folder: unpackaged vs. packaged runs, paths with spaces, and
+  traversal rejection for both POSIX and Windows path semantics.
 - **`tests/run-electron-smoke.cjs`** — launches the real desktop app twice
   against a temporary profile and verifies the title screen, all fifteen
   images, and that saves persist between launches.
@@ -757,7 +750,7 @@ forward instead of discarding it.
 |---|---|
 | Blank window in Electron | `dist/` missing or stale — run `npm run build` (the `desktop`/`dist` scripts do this for you). Check the protocol handler serves `tidal://game/index.html`. |
 | Broken images | Browser/dev: absolute `/img/…` paths crept back in, or a referenced file is missing from `public/img/` — keep paths relative (`./img/…`) and ship `dist/img`. Packaged Windows: the external `assets` folder is not beside `Tidal-Triad.exe` — restore it from the release folder. |
-| "Missing image assets" dialog | The packaged app could not find `assets/img` next to the launcher EXE. Keep the whole distribution folder together; portable builds locate it through `PORTABLE_EXECUTABLE_DIR`, not the temp extraction. |
+| "Missing image assets" dialog | The packaged app could not find `assets/img` next to the EXE. Keep the whole distribution folder together. |
 | No sound at first | Autoplay policy: audio starts after the first click/menu choice. This is by design; verify the toggles on the title screen. |
 | Saves "disappeared" | Browser saves and desktop saves are separate profiles by design. In the desktop app, changing appId/origin/product name also starts a new profile — don't change them after release. |
 | Board covers the HUD/dialogue | Card-size variables in `index.css` were changed. Re-check the height breakpoints at several window sizes (Section 13). |

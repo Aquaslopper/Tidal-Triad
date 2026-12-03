@@ -26,7 +26,7 @@ jobs:
         run: |
           $dir = Get-ChildItem release -Directory -Filter 'Tidal-Triad-*' | Select-Object -First 1
           if (-not $dir) { throw 'Missing distribution folder' }
-          if (-not (Test-Path (Join-Path $dir.FullName 'Tidal-Triad.exe'))) { throw 'Missing game executable' }
+          if (-not (Test-Path (Join-Path $dir.FullName 'Tidal Triad.exe'))) { throw 'Missing game executable' }
           $images = Get-ChildItem (Join-Path $dir.FullName 'assets/img') -File
           if ($images.Count -ne 15) { throw "Expected 15 images, found $($images.Count)" }
       - name: Upload Windows distribution

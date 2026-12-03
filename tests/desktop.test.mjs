@@ -9,16 +9,16 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const assetPaths = require('../asset-paths.cjs');
 
-test('Windows build configuration produces only the portable app with external images', async () => {
+test('Windows build configuration produces an unpacked app with external images', async () => {
   const { validateConfiguration } = require('app-builder-lib/out/util/config/config');
   const { build } = require('../package.json');
   await validateConfiguration(build, { isEnabled: false, add() {} });
-  assert.deepEqual(build.win.target, ['portable']);
+  assert.deepEqual(build.win.target, ['dir']);
   assert.equal(build.nsis, undefined);
   assert.ok(build.files.includes('preload.cjs'));
   assert.ok(build.files.includes('asset-paths.cjs'));
   assert.ok(build.files.includes('!dist/img/**'), 'images must not be bundled in the app');
-  assert.equal(build.directories.output, 'release/portable');
+  assert.equal(build.directories.output, 'release/unpacked');
 });
 
 function loadShell({ isPackaged = false, process: fakeProcess, assetsExist = true } = {}) {
@@ -125,23 +125,23 @@ test('desktop shell serves bundled files and exposes a native audio picker', asy
   await assert.rejects(shell.musicHandler({ sender: {}, senderFrame: { url: 'https://example.com/' } }), /unavailable here/);
 });
 
-test('packaged desktop serves images from assets beside the portable EXE', async () => {
-  const portableDir = path.join(process.cwd(), 'Portable Folder With Spaces');
+test('packaged desktop serves images from assets beside the EXE in unpacked directory', async () => {
+  const unpackedDir = path.join(process.cwd(), 'Unpacked Folder With Spaces');
   const shell = loadShell({
     isPackaged: true,
     process: {
       platform: 'win32',
-      execPath: 'C:\\Users\\player\\AppData\\Local\\Temp\\tmp-123\\Tidal Triad.exe',
-      env: { PORTABLE_EXECUTABLE_DIR: portableDir },
+      execPath: path.join(unpackedDir, 'Tidal Triad.exe'),
+      env: {},
     },
   });
   await new Promise((resolve) => setImmediate(resolve));
 
   assert.equal(shell.errorBox, undefined);
-  // The launcher EXE directory wins over the temp extraction path.
+  // Images are served from assets beside the EXE in the unpacked directory.
   assert.equal(
     shell.handler({ url: 'tidal://game/img/c-whale.jpg' }),
-    pathToFileURL(path.join(portableDir, 'assets', 'img', 'c-whale.jpg')).toString(),
+    pathToFileURL(path.join(unpackedDir, 'assets', 'img', 'c-whale.jpg')).toString(),
   );
   // The game shell itself is still served from the bundled dist folder.
   assert.equal(
@@ -149,24 +149,24 @@ test('packaged desktop serves images from assets beside the portable EXE', async
     pathToFileURL(path.join(shell.root, 'dist', 'index.html')).toString(),
   );
   // The external assets root keeps the same traversal protection as dist.
-  assert.equal(shell.handler({ url: 'tidal://game/img/%2e%2e%2f%2e%2e%2fTidal-Triad.exe' }).status, 404);
+  assert.equal(shell.handler({ url: 'tidal://game/img/%2e%2e%2f%2e%2e%2fTidal Triad.exe' }).status, 404);
 });
 
 test('packaged desktop reports a clear error when the assets folder is missing', async () => {
-  const portableDir = path.join(process.cwd(), 'Missing Assets Folder');
+  const unpackedDir = path.join(process.cwd(), 'Missing Assets Folder');
   const shell = loadShell({
     isPackaged: true,
     assetsExist: false,
     process: {
       platform: 'win32',
-      execPath: 'C:\\Users\\player\\AppData\\Local\\Temp\\tmp-123\\Tidal Triad.exe',
-      env: { PORTABLE_EXECUTABLE_DIR: portableDir },
+      execPath: path.join(unpackedDir, 'Tidal Triad.exe'),
+      env: {},
     },
   });
   await new Promise((resolve) => setImmediate(resolve));
 
   assert.match(shell.errorBox.title, /missing image assets/i);
-  assert.ok(shell.errorBox.content.includes(path.join(portableDir, 'assets')));
+  assert.ok(shell.errorBox.content.includes(path.join(unpackedDir, 'assets')));
   const response = shell.handler({ url: 'tidal://game/img/bg-title.jpg' });
   assert.equal(response.status, 404);
   assert.match(await response.text(), /assets.*folder/i);
