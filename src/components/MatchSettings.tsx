@@ -11,7 +11,7 @@ interface Props {
   onClose: () => void;
 }
 
-type RuleKey = 'same' | 'plus' | 'combo' | 'sameWall' | 'elemental';
+type RuleKey = 'same' | 'plus' | 'combo' | 'chainAttack' | 'sameWall' | 'elemental';
 
 interface RuleRow {
   key: RuleKey;
@@ -35,8 +35,13 @@ const RULE_ROWS: RuleRow[] = [
   {
     key: 'combo',
     name: 'Combo',
-    desc: 'Chain-flip! Cards captured by SAME or PLUS immediately strike back: weaker neighboring enemy cards are captured too, and the chain keeps rolling.',
+    desc: 'FF8-style: cards captured by SAME or PLUS immediately strike back — weaker neighboring enemy cards are captured too, and the chain keeps rolling.',
     needs: { label: 'Needs Same or Plus', test: (rules) => rules.same || rules.plus },
+  },
+  {
+    key: 'chainAttack',
+    name: 'Chain Attack',
+    desc: 'FF15-style: EVERY basic capture keeps spreading — the card you flip attacks its neighbors with its own value, weaker enemy cards fall, and the sweep continues.',
   },
   {
     key: 'sameWall',
@@ -144,8 +149,8 @@ export default function MatchSettings({ opponentName, initialRules, onStart, onC
         </div>
 
         <p className="mt-3 text-[11px] text-cyan-200/90 italic text-center px-2 leading-snug">
-          COMBO chains the cards captured by SAME or PLUS — switch one of those on first,
-          then watch for the glowing <span className="text-amber-300 font-bold not-italic">COMBO!</span> banner when a chain fires.
+          CHAIN ATTACK (on by default) makes every capture roll into the cards behind it. COMBO chains SAME/PLUS
+          captures — switch one of those on first. Watch for the glowing banner when a chain fires.
         </p>
 
         <div className="mt-3 win-sand px-3 py-2 text-center">

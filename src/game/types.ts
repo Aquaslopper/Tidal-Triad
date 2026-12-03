@@ -30,6 +30,8 @@ export interface Rules {
   plus: boolean;
   /** FF8 Combo rule: cards captured by Same/Plus chain-flip weaker neighbors. Needs Same or Plus. */
   combo?: boolean;
+  /** FF15-style Chain Attack: basic captures chain too — a flipped card attacks its neighbors. */
+  chainAttack?: boolean;
   elemental?: boolean;
   /** Edges count as A during Same checks. */
   sameWall?: boolean;

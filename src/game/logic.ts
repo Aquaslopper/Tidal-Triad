@@ -94,17 +94,24 @@ export function placeCard(
     });
   }
 
-  // Basic capture is strict >; ties never flip. Same/Plus combo seeds are applied afterward.
+  // Basic capture is strict >; ties never flip.
+  const basicFlips = new Set<number>();
   DIRS[idx].forEach(([n, mine, theirs]) => {
-    if (b[n] && b[n]!.owner !== owner && rank(card, mine, idx) > rank(b[n]!.card, theirs, n)) flipped.add(n);
+    if (b[n] && b[n]!.owner !== owner && rank(card, mine, idx) > rank(b[n]!.card, theirs, n)) basicFlips.add(n);
   });
-  // Same/Plus captures always flip their matches; only the Combo rule chains them
-  // into neighboring weaker cards, exactly like FF8 where Combo needs Same or Plus.
+  basicFlips.forEach((n) => flipped.add(n));
+  // Same/Plus captures always flip their matches.
   const seeds = [...new Set(comboSeeds)];
   seeds.forEach((n) => flipped.add(n));
+  // Chain sources: FF8's Combo chains Same/Plus captures; the FF15-style Chain
+  // Attack rule additionally chains basic captures. Every chained card attacks
+  // its neighbors with its own value, so the sweep can keep rolling.
+  const chainSources = new Set<number>();
+  if (rules.combo) seeds.forEach((n) => chainSources.add(n));
+  if (rules.chainAttack) basicFlips.forEach((n) => chainSources.add(n));
   const chainFlips = new Set<number>();
-  if (rules.combo) {
-    const queue = [...seeds];
+  if (chainSources.size) {
+    const queue = [...chainSources];
     while (queue.length) {
       const current = queue.shift()!;
       const source = b[current]!.card;
@@ -153,6 +160,7 @@ export function describeRules(rules: Rules, separator = ' + '): string {
   if (rules.same) parts.push('SAME');
   if (rules.plus) parts.push('PLUS');
   if (rules.combo && (rules.same || rules.plus)) parts.push('COMBO');
+  if (rules.chainAttack) parts.push('CHAIN ATTACK');
   if (rules.elemental) parts.push('ELEMENTAL');
   if (rules.sameWall && rules.same) parts.push('SAME WALL');
   return parts.join(separator);

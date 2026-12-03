@@ -69,13 +69,13 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
     timers.current.push(window.setTimeout(callback, delay));
   };
 
-  // SAME/PLUS banner, plus a dedicated COMBO banner whenever chain flips happen.
+  // SAME/PLUS banner, plus a dedicated chain banner whenever chain flips happen.
   const announceSpecial = (res: PlaceResult) => {
     if (res.flipped.length > 0) later(() => sound.flip(), 150);
     if (!res.special && res.chained === 0) return;
     later(() => sound.combo(), 300);
     const label = res.chained > 0
-      ? `${res.special ? `${res.special.toUpperCase()} + ` : ''}COMBO!`
+      ? `${res.special ? `${res.special.toUpperCase()} + ` : ''}${opponent.rules.chainAttack ? 'CHAIN ATTACK!' : 'COMBO!'}`
       : `${res.special!.toUpperCase()}!`;
     setBannerText(label);
     later(() => setBannerText(null), 1400);
@@ -89,19 +89,21 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
   const pScore = countOwned(board, 'player', pHand.length);
   const eScore = countOwned(board, 'enemy', eHand.length);
   const filled = board.filter(Boolean).length;
-  const comboActive = Boolean(opponent.rules.combo && (opponent.rules.same || opponent.rules.plus));
+  const chainsPossible = Boolean(
+    opponent.rules.chainAttack || (opponent.rules.combo && (opponent.rules.same || opponent.rules.plus)),
+  );
 
   // Placement preview: while hovering or dragging over an empty space, show
-  // which enemy cards would flip — and which flips come purely from a Combo
-  // chain, so chain opportunities are visible before committing a card.
+  // which enemy cards would flip — and which flips come purely from a chain
+  // reaction, so chain opportunities are visible before committing a card.
   const placementPreview = (() => {
     if (previewCell === null || sel === null || over || turn !== 'player') return null;
     const card = pHand[sel];
     if (!card || board[previewCell]) return null;
     const withCombo = placeCard(board, previewCell, card, 'player', opponent.rules, elements);
     const chains = new Set<number>();
-    if (comboActive) {
-      const plain = placeCard(board, previewCell, card, 'player', { ...opponent.rules, combo: false }, elements);
+    if (chainsPossible) {
+      const plain = placeCard(board, previewCell, card, 'player', { ...opponent.rules, combo: false, chainAttack: false }, elements);
       withCombo.flipped.forEach((n) => {
         if (!plain.flipped.includes(n)) chains.add(n);
       });
@@ -138,7 +140,7 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
       setEHand(eHand.filter((_, i) => i !== mv.handIndex));
 
       if (res.chained > 0) {
-        setDialogue(`${opponent.name}: “Combo chain! ${res.chained} more card(s) swept up by the tide!”`);
+        setDialogue(`${opponent.name}: “The chain keeps rolling — ${res.chained} more card(s) swept up by the tide!”`);
       } else if (res.flipped.length > 1) {
         setDialogue(`${opponent.name}: “That’s how we control the tide!”`);
       } else {
@@ -203,7 +205,7 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
     setDialogue(
       `You played ${card.name}!` +
       (res.flipped.length ? ` Flipped ${res.flipped.length} card(s)!` : '') +
-      (res.chained > 0 ? ` Combo chained ${res.chained} more!` : ''),
+      (res.chained > 0 ? ` Chain swept ${res.chained} more!` : ''),
     );
     setTurn('enemy');
   };
@@ -290,8 +292,8 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
             <div className="text-[10px] sm:text-xs text-cyan-200 font-bold uppercase tracking-widest text-center">
               Hand ({pHand.length})
               <div className="normal-case tracking-normal text-amber-100/90 font-normal text-[9px] sm:text-[10px]">drag or click</div>
-              {comboActive && (
-                <div className="normal-case tracking-normal text-fuchsia-300 font-normal text-[9px] sm:text-[10px]">⚡ purple glow = combo chain flip</div>
+              {chainsPossible && (
+                <div className="normal-case tracking-normal text-fuchsia-300 font-normal text-[9px] sm:text-[10px]">⚡ purple glow = chain flip</div>
               )}
             </div>
             {pHand.map((c, i) => (

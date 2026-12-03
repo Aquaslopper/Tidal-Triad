@@ -114,6 +114,33 @@ test('Combo never chains from a basic capture, even when enabled', () => {
   assert.equal(result.board[0].owner, 'enemy');
 });
 
+test('Chain Attack chains basic captures without any Same/Plus', () => {
+  const b = blankBoard();
+  b[1] = { owner: 'enemy', card: makeCard('mid', [1, 1, 5, 7]) };
+  b[0] = { owner: 'enemy', card: makeCard('behind', [1, 2, 1, 1]) };
+  // Placed top 6 > 5 captures mid; mid's left 7 then captures behind's right 2.
+  const chained = placeCard(b, 4, makeCard('placed', [6, 1, 1, 1]), 'player', { same: false, plus: false, chainAttack: true });
+  assert.equal(chained.special, null);
+  assert.deepEqual([...chained.flipped].sort(), [0, 1]);
+  assert.equal(chained.chained, 1);
+  // Classic FF8 rules: without the flag, the card behind simply stays.
+  const plain = placeCard(b, 4, makeCard('placed', [6, 1, 1, 1]), 'player', { same: false, plus: false });
+  assert.deepEqual(plain.flipped, [1]);
+  assert.equal(plain.chained, 0);
+  assert.equal(plain.board[0].owner, 'enemy');
+});
+
+test('Chain Attack keeps rolling through multiple cards in one sweep', () => {
+  const b = blankBoard();
+  b[1] = { owner: 'enemy', card: makeCard('mid', [1, 1, 5, 7]) };
+  b[0] = { owner: 'enemy', card: makeCard('link', [1, 2, 6, 1]) };
+  b[3] = { owner: 'enemy', card: makeCard('end', [5, 1, 1, 1]) };
+  // 6 > 5 captures mid; mid's 7 captures link's 2; link's bottom 6 captures end's 5.
+  const res = placeCard(b, 4, makeCard('placed', [6, 1, 1, 1]), 'player', { same: false, plus: false, chainAttack: true });
+  assert.deepEqual([...res.flipped].sort(), [0, 1, 3]);
+  assert.equal(res.chained, 2);
+});
+
 test('chained counts only cards captured purely by the chain reaction', () => {
   const b = blankBoard();
   // Plus seeds: top sum 5+4=9, right sum 5+4=9. Cells 1 and 5 are also basic
@@ -154,6 +181,7 @@ test('normalizeRules enforces the FF8 rule dependencies', () => {
 
 test('describeRules lists only the active rules', () => {
   assert.equal(describeRules({ same: false, plus: false }), 'Basic');
+  assert.equal(describeRules({ same: false, plus: false, chainAttack: true }), 'Basic + CHAIN ATTACK');
   assert.equal(describeRules({ same: true, plus: false, combo: true, sameWall: true }), 'Basic + SAME + COMBO + SAME WALL');
   assert.equal(describeRules({ same: true, plus: true, combo: true, elemental: true }, ' · '), 'Basic · SAME · PLUS · COMBO · ELEMENTAL');
   // A stray combo flag without Same/Plus must not be advertised.

@@ -48,12 +48,15 @@ rivals also enable the **SAME** rule (two exactly matching sides flip both
 neighbors) and the **PLUS** rule (two equal number-sums flip both neighbors);
 cards flipped by those rules can chain-flip weaker neighbors as a **Combo** —
 an independent rule flag that only does something when SAME or PLUS is on,
-just like in FF8. In Free Game, a **match settings window** opens after the
-five cards are picked so you can toggle SAME, PLUS, COMBO, SAME WALL and
-ELEMENTAL yourself before the match starts. Because chain-flips are rare in
-random matches, the settings window also has a **Combo demo**: a scripted
-board where one placement always produces a SAME capture plus a three-card
-chain (`src/game/demo.ts`, verified by the test suite).
+just like in FF8. A separate **Chain Attack** rule (FF15-style, on by
+default in Free Game) additionally chains *basic* captures: every card you
+flip keeps attacking weaker neighbors with its own number. In Free Game, a
+**match settings window** opens after the five cards are picked so you can
+toggle SAME, PLUS, COMBO, CHAIN ATTACK, SAME WALL and ELEMENTAL yourself
+before the match starts. Because FF8-style chains are rare in random
+matches, the settings window also has a **Combo demo**: a scripted board
+where one placement always produces a SAME capture plus a three-card chain
+(`src/game/demo.ts`, verified by the test suite).
 When the grid is full, whoever controls more cards (board cards plus the one
 left in hand) wins.
 
@@ -221,10 +224,11 @@ tidal-triad/
 This is the heart of the game. The main export is a pure function:
 
 - **Input:** current board, cell index to fill, the card being placed, whose
-  card it is, and the active ruleset (`{ same, plus, combo }` booleans, plus
-  optional `elemental` and `sameWall`). Run rulesets through `normalizeRules`
-  to enforce the FF8 dependencies (Combo needs Same or Plus; Same Wall needs
-  Same) before handing them to the engine.
+  card it is, and the active ruleset (`{ same, plus, combo, chainAttack }`
+  booleans, plus optional `elemental` and `sameWall`). Run rulesets through
+  `normalizeRules` to enforce the FF8 dependencies (Combo needs Same or
+  Plus; Same Wall needs Same) before handing them to the engine; Chain
+  Attack has no prerequisites.
 - **Validation:** placing into an occupied or out-of-range cell throws an
   error. Callers are expected to only offer legal cells.
 - **Output:** a brand-new board array (the input board is never mutated),
@@ -243,10 +247,12 @@ Resolution order inside the function:
 3. **PLUS seeds** (if enabled) — compute the sum of your number + each
    neighbor's touching number; any sum value that occurs two or more times
    flips the matching enemy neighbors.
-4. **Combo chaining** (only when the `combo` rule is on) — every card
-   flipped by SAME/PLUS then applies basic flips to *its* neighbors, which
-   can chain further. This is what makes big swing turns possible. Without
-   `combo`, SAME/PLUS still flip their matched cards, but nothing chains.
+4. **Chain reactions** — the engine collects chain seeds: cards captured by
+   SAME/PLUS seed Combo chains (when `combo` is on), and basic captures seed
+   Chain Attack chains (when `chainAttack` is on). Each chained card applies
+   basic flips to *its* neighbors using its own numbers, which can chain
+   further. This is what makes big swing turns possible, and `chained`
+   counts the flips that came purely from these reactions.
 
 **Elemental & Same Wall (optional).** When `elemental` is on, a card on a
 matching element tile gets +1 to all ranks and a non-matching card gets −1
@@ -269,8 +275,8 @@ Helper functions in the same file:
   off unless `same` is on. The match settings window runs every toggle
   through it, and `App` normalizes the chosen Free Game rules once more.
 - `describeRules(rules, separator)` — human-readable summary such as
-  `Basic + SAME + COMBO`, shared by the match HUD, the map dialog, and the
-  settings window so all three can never disagree.
+  `Basic + SAME + CHAIN ATTACK`, shared by the match HUD, the map dialog, and
+  the settings window so all three can never disagree.
 
 Board representation: a plain array of 9 slots, row-major
 (`0 1 2 / 3 4 5 / 6 7 8`). Each slot is either `null` (empty) or a
@@ -476,9 +482,9 @@ match (via `recordMatch`), claiming a shore find, opening the story log
   Best 5" sorts by level then total ranks and picks the top five. The Play
   button stays disabled until five are chosen. In Free Game, "Ready to
   Play" instead opens the **match settings window** (`MatchSettings`) as a
-  modal on top of the picker: toggle SAME, PLUS, COMBO, SAME WALL and
-  ELEMENTAL, watch the "Active rules" summary update live, then start the
-  match with those rules. "Back to Deck" (or Escape) closes the window and
+  modal on top of the picker: toggle SAME, PLUS, COMBO, CHAIN ATTACK, SAME
+  WALL and ELEMENTAL, watch the "Active rules" summary update live, then
+  start the match with those rules. "Back to Deck" (or Escape) closes the window and
   keeps the picked hand; the chosen rules are remembered for the next Free
   Game in the same session. "▶ Combo Demo" opens `ComboDemo`, a scripted
   overlay where tapping the glowing center space always triggers a
@@ -502,9 +508,9 @@ match (via `recordMatch`), claiming a shore find, opening the story log
     would flip, and a purple ring with a ⚡ badge marks cards that would flip
     *only* through a Combo chain reaction.
   - Placement animation (pop-in), flip animation, SAME/PLUS banners — plus a
-    dedicated `COMBO!` banner, fanfare, and dialogue line whenever a chain
-    reaction fires — rival dialogue lines reacting to big plays, and the
-    end-of-match overlay:
+    dedicated `COMBO!` / `CHAIN ATTACK!` banner, fanfare, and dialogue line
+    whenever a chain reaction fires — rival dialogue lines reacting to big
+    plays, and the end-of-match overlay:
     on a stake/tutorial win you pick one of the rival's five *dealt* cards;
     on a stake loss you see which card is taken; free games never move cards.
   - Timers are tracked and cleaned up on unmount so leaving mid-match never

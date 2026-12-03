@@ -59,7 +59,8 @@ export default function App() {
   const [isRematch, setIsRematch] = useState(false);
   const [matchNumber, setMatchNumber] = useState(0);
   // Rules chosen in the Free Game match settings window, kept for the session.
-  const [freeRules, setFreeRules] = useState<Rules>({ same: false, plus: false });
+  // Chain Attack starts on so the classic chain-flip is always in play.
+  const [freeRules, setFreeRules] = useState<Rules>({ same: false, plus: false, chainAttack: true });
 
   useEffect(() => { persist(save); }, [save]);
 
