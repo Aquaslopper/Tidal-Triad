@@ -1,7 +1,8 @@
 // The desktop shell serves the bundled game from a stable local origin. This
 // keeps localStorage in the same place even when a portable build is unpacked
 // to a different temporary directory on each launch.
-const { app, BrowserWindow, Menu, net, protocol } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, net, protocol } = require('electron');
+const fs = require('node:fs/promises');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
@@ -10,6 +11,29 @@ protocol.registerSchemesAsPrivileged([
 ]);
 app.setName('Tidal Triad');
 if (process.platform === 'win32') app.setAppUserModelId('com.tidaltriad.app');
+
+ipcMain.handle('select-music', async (event) => {
+  const owner = BrowserWindow.fromWebContents(event.sender);
+  const result = await dialog.showOpenDialog(owner, {
+    title: 'Choose Music',
+    properties: ['openFile'],
+    filters: [{
+      name: 'Audio',
+      extensions: ['mp3', 'ogg', 'wav', 'm4a', 'aac', 'flac', 'opus', 'webm'],
+    }],
+  });
+  if (result.canceled || result.filePaths.length === 0) return null;
+
+  const filePath = result.filePaths[0];
+  const data = await fs.readFile(filePath);
+  if (data.length === 0 || data.length > 25 * 1024 * 1024) {
+    throw new Error('Choose a music file smaller than 25 MB.');
+  }
+  return {
+    name: path.basename(filePath),
+    data: data.toString('base64'),
+  };
+});
 
 function createWindow() {
   const window = new BrowserWindow({
@@ -24,11 +48,12 @@ function createWindow() {
       nodeIntegration: false,
       contextIsolation: true,
       sandbox: true,
+      preload: path.join(__dirname, 'preload.cjs'),
     },
   });
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   window.webContents.on('will-navigate', (event, url) => {
-    if (url !== 'tidal://game/index.html') event.preventDefault();
+    if (url !== 'tidal://game/index.html') event.preventEvent();
   });
   window.loadURL('tidal://game/index.html');
 }
