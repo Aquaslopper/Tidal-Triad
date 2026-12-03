@@ -45,8 +45,11 @@ export function placeCard(
     throw new Error('Cards must be placed in an empty board cell.');
   }
   const activeElements = elements ?? (rules.elemental ? DEFAULT_ELEMENTAL_BOARD : {});
+  // Elemental modifiers apply only to basic captures and combos. Per FF8 rules,
+  // Same, Plus and Same Wall always compare the original printed ranks.
   const rank = (target: CardDef, side: number, cell: number) =>
     rules.elemental ? effectiveRank(target, side, cell, activeElements) : target.ranks[side];
+  const printed = (target: CardDef, side: number) => target.ranks[side];
   const b: Board = board.map((c) => (c ? { ...c, justFlipped: false } : null));
   b[idx] = { card, owner };
   const flipped = new Set<number>();
@@ -57,13 +60,13 @@ export function placeCard(
   if (rules.same) {
     const matching: number[] = [];
     DIRS[idx].forEach(([n, mine, theirs]) => {
-      if (b[n] && rank(card, mine, idx) === rank(b[n]!.card, theirs, n)) matching.push(n);
+      if (b[n] && printed(card, mine) === printed(b[n]!.card, theirs)) matching.push(n);
     });
     if (rules.sameWall) {
       SIDES.forEach(([dr, dc], side) => {
         const row = Math.floor(idx / 3) + dr;
         const col = idx % 3 + dc;
-        if ((row < 0 || row > 2 || col < 0 || col > 2) && rank(card, side, idx) === 10) matching.push(-1 - side);
+        if ((row < 0 || row > 2 || col < 0 || col > 2) && printed(card, side) === 10) matching.push(-1 - side);
       });
     }
     if (matching.length >= 2) {
@@ -78,7 +81,7 @@ export function placeCard(
     const sums = new Map<number, number[]>();
     DIRS[idx].forEach(([n, mine, theirs]) => {
       if (!b[n]) return;
-      const sum = rank(card, mine, idx) + rank(b[n]!.card, theirs, n);
+      const sum = printed(card, mine) + printed(b[n]!.card, theirs);
       sums.set(sum, [...(sums.get(sum) ?? []), n]);
     });
     sums.forEach((neighbors) => {
@@ -122,4 +125,4 @@ export function emptyCells(board: Board) {
   return board.map((c, i) => (c ? -1 : i)).filter((i) => i >= 0);
 }
 
-export const rankLabel = (n: number) => (n >= 10 ? 'A' : String(n));
+export const rankLabel = (n: number) => (n === 10 ? 'A' : String(n));

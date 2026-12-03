@@ -202,6 +202,7 @@ export default function MapScreen({ defeated, visited, collection, onChallenge, 
                   <span className="text-cyan-300 font-bold">Arena Rules:</span>{' '}
                   <span className="text-amber-200 font-bold">
                     Basic{sel.rules.same && ' + SAME'}{sel.rules.plus && ' + PLUS'}
+                    {sel.rules.elemental && ' + ELEMENTAL'}{sel.rules.sameWall && ' + SAME WALL'}
                   </span>
                 </div>
                 <div>

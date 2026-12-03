@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Board, CardDef, Opponent, Owner } from '../game/types';
 import { CARD_MAP } from '../game/cards';
-import { placeCard, countOwned } from '../game/logic';
+import { placeCard, countOwned, DEFAULT_ELEMENTAL_BOARD, type ElementalBoard } from '../game/logic';
 import { chooseMove } from '../game/ai';
 import { sound } from '../game/sound';
 import type { MatchMode } from '../game/store';
 import { pickMatchBackground } from '../game/backgrounds';
-import Card from './Card';
+import Card, { ELEMENT_ICONS } from './Card';
 import GameBackground, { type BgTheme } from './GameBackground';
 
 interface Props {
@@ -71,6 +71,8 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
   useEffect(() => () => timers.current.forEach((id) => window.clearTimeout(id)), []);
 
   const theme = getOpponentTheme(opponent.id);
+  // One shared elemental layout for the AI, both placements, and the tile UI.
+  const elements: ElementalBoard = opponent.rules.elemental ? DEFAULT_ELEMENTAL_BOARD : {};
   const pScore = countOwned(board, 'player', pHand.length);
   const eScore = countOwned(board, 'enemy', eHand.length);
   const filled = board.filter(Boolean).length;
@@ -91,10 +93,10 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
   useEffect(() => {
     if (over || turn !== 'enemy' || filled >= 9) return;
     const timer = setTimeout(() => {
-      const mv = chooseMove(opponent.style, board, eHand, pHand, opponent.rules);
+      const mv = chooseMove(opponent.style, board, eHand, pHand, opponent.rules, elements);
       const card = eHand[mv.handIndex];
       sound.placeCard();
-      const res = placeCard(board, mv.cell, card, 'enemy', opponent.rules);
+      const res = placeCard(board, mv.cell, card, 'enemy', opponent.rules, elements);
 
       if (res.flipped.length > 0) {
         later(() => sound.flip(), 150);
@@ -159,7 +161,7 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
     const card = pHand[handIndex];
     if (!card) return;
     sound.placeCard();
-    const res = placeCard(board, cell, card, 'player', opponent.rules);
+    const res = placeCard(board, cell, card, 'player', opponent.rules, elements);
 
     if (res.flipped.length > 0) {
       later(() => sound.flip(), 150);
@@ -222,6 +224,7 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
               </span>
               <span className="text-amber-300 font-semibold">
                 Rules: Basic{opponent.rules.same && ' · SAME'}{opponent.rules.plus && ' · PLUS'}
+                {opponent.rules.elemental && ' · ELEMENTAL'}{opponent.rules.sameWall && ' · SAME WALL'}
               </span>
             </div>
           </div>
@@ -351,17 +354,30 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
                   }`}
                 >
                   {cell ? (
-                    <div className={`w-full h-full ${lastPlacedCell === i ? 'card-placed' : ''}`}>
+                    <div className={`relative w-full h-full ${lastPlacedCell === i ? 'card-placed' : ''}`}>
                       <Card
                         card={cell.card}
                         owner={cell.owner}
                         flipped={cell.justFlipped}
                         size="board"
+                        tileElement={elements[i]}
                       />
+                      {elements[i] && (
+                        <span
+                          className="absolute -bottom-1 -right-1 z-10 w-4 h-4 rounded-full bg-black/70 border border-white/50 flex items-center justify-center text-[9px]"
+                          title={`${ELEMENT_ICONS[elements[i]!].label} tile`}
+                        >
+                          {ELEMENT_ICONS[elements[i]!].icon}
+                        </span>
+                      )}
+                    </div>
+                  ) : elements[i] ? (
+                    <div className="text-2xl sm:text-3xl" title={`${ELEMENT_ICONS[elements[i]!].label} tile`}>
+                      {ELEMENT_ICONS[elements[i]!].icon}
                     </div>
                   ) : (
                     <div className={`font-serif ${dragOverCell === i ? 'text-amber-700 text-4xl' : 'text-white/25 text-3xl'}`}>
-                      {dragOverCell === i ? '✦' : '✦'}
+                      ✦
                     </div>
                   )}
                 </div>

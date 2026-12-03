@@ -175,6 +175,7 @@ tidal-triad/
 │       └── Pyreflies.tsx       Canvas drifting-light particle layer
 └── tests/
     ├── game.test.mjs           Rules, save migration, rewards, coverage tests
+    ├── rules.test.mjs          Elemental, Same Wall, and original-ranks edge cases
     ├── desktop.test.mjs        Electron shell contract tests
     └── run-electron-smoke.cjs  Launches the real app twice; checks persistence
 ```
@@ -210,7 +211,8 @@ tidal-triad/
 This is the heart of the game. The main export is a pure function:
 
 - **Input:** current board, cell index to fill, the card being placed, whose
-  card it is, and the active ruleset (`{ same, plus }` booleans).
+  card it is, and the active ruleset (`{ same, plus }` booleans, plus optional
+  `elemental` and `sameWall`).
 - **Validation:** placing into an occupied or out-of-range cell throws an
   error. Callers are expected to only offer legal cells.
 - **Output:** a brand-new board array (the input board is never mutated),
@@ -231,6 +233,15 @@ Resolution order inside the function:
 4. **Combo chaining** — every card flipped by SAME/PLUS then applies basic
    flips to *its* neighbors, which can chain further. This is what makes
    big swing turns possible.
+
+**Elemental & Same Wall (optional).** When `elemental` is on, a card on a
+matching element tile gets +1 to all ranks and a non-matching card gets −1
+(0 and 11 are legal). These modifiers apply to basic captures and combos
+only — SAME, PLUS and Same Wall always compare the original printed ranks,
+exactly as in FF8. When no explicit element layout is passed, the engine
+falls back to `DEFAULT_ELEMENTAL_BOARD`; the AI and the real placement share
+that same layout. `sameWall` (only meaningful with `same`) lets an A facing
+the board edge count as one Same match.
 
 Helper functions in the same file:
 
@@ -563,9 +574,9 @@ The desktop app is a thin, hardened shell around the web build:
 
 ## 15. Tests & CI
 
-Run everything with `npm test`. The suite uses Node's built-in test runner
-and bundles the TypeScript game modules with esbuild on the fly — no extra
-test framework to install.
+Run everything with `npm test` (game, rules, and desktop contract tests). The
+suite uses Node's built-in test runner and bundles the TypeScript game modules
+with esbuild on the fly — no extra test framework to install.
 
 - **`tests/game.test.mjs`** — the rules/save contract:
   - all 60 cards exist, have artwork files, and are obtainable;
@@ -579,6 +590,9 @@ test framework to install.
     chain correctly (these tests use tiny hand-made cards, so they pin the
     *rules* themselves, not the catalog);
   - every AI personality returns a legal move.
+- **`tests/rules.test.mjs`** — elemental modifiers on both cards, Same Wall
+  edge matching, the original-printed-ranks rule for Same/Plus under
+  Elemental, and AI/placement elemental consistency.
 - **`tests/desktop.test.mjs`** — contract tests for the Electron shell
   (protocol, window, IPC behavior) without launching a GUI.
 - **`tests/run-electron-smoke.cjs`** — launches the real desktop app twice

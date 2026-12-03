@@ -96,12 +96,15 @@ test('Plus flips on equal sums without requiring a higher face', () => {
 test('Elemental modifies ranks on both cards and can turn a losing comparison into a capture', () => {
   const b = blankBoard();
   b[1] = { owner: 'enemy', card: makeCard('water-target', [1, 1, 5, 1], 'water') };
-  const nonElemental = placeCard(b, 4, makeCard('fire', [1, 1, 1, 1], 'fire'), 'player',
-    { same: false, plus: false, elemental: true }, { 1: 'water' });
-  // placed card's right rank is reduced to 0; the water card on its tile gets +1 (6).
-  assert.deepEqual(nonElemental.flipped, []);
-  const aligned = placeCard(b, 4, makeCard('water', [1, 1, 7, 1], 'water'), 'player',
-    { same: false, plus: false, elemental: true }, { 1: 'water' });
+  const elements = { 1: 'water', 4: 'water' };
+  // The water target on its tile gets +1 (bottom 5 -> 6). A fire attacker on the
+  // water tile gets -1 (top 6 -> 5), so 5 > 6 is false: no capture.
+  const mismatched = placeCard(b, 4, makeCard('fire', [6, 1, 1, 1], 'fire'), 'player',
+    { same: false, plus: false, elemental: true }, elements);
+  assert.deepEqual(mismatched.flipped, []);
+  // A water attacker on the water tile gets +1 (top 6 -> 7), so 7 > 6 captures.
+  const aligned = placeCard(b, 4, makeCard('water', [6, 1, 1, 1], 'water'), 'player',
+    { same: false, plus: false, elemental: true }, elements);
   assert.deepEqual(aligned.flipped, [1]);
   assert.equal(game.effectiveRank(makeCard('fire', [5, 1, 1, 1], 'fire'), 0, 0, { 0: 'fire' }), 6);
   assert.equal(game.effectiveRank(makeCard('fire', [5, 1, 1, 1], 'fire'), 0, 0, { 0: 'water' }), 4);
@@ -109,20 +112,75 @@ test('Elemental modifies ranks on both cards and can turn a losing comparison in
 
 test('Same Wall lets an A facing the edge count as one Same match', () => {
   const b = blankBoard();
-  b[1] = { owner: 'enemy', card: makeCard('neighbor', [1, 1, 5, 1]) };
-  const result = placeCard(b, 4, makeCard('wall-same', [10, 1, 1, 1]), 'player',
+  b[4] = { owner: 'enemy', card: makeCard('neighbor', [5, 1, 1, 1]) };
+  // Cell 1 is on the top edge: its A faces the wall and its bottom 5 matches the
+  // neighbor's top 5. Two matches -> SAME flips it (5 > 5 is false, so the capture
+  // comes from Same, not a basic flip).
+  const result = placeCard(b, 1, makeCard('wall-same', [10, 1, 5, 1]), 'player',
     { same: true, plus: false, sameWall: true });
   assert.equal(result.special, 'same');
-  assert.deepEqual(result.flipped, [1]);
+  assert.deepEqual(result.flipped, [4]);
 });
 
 test('Same Wall requires two matching sides, not just one wall edge', () => {
   const b = blankBoard();
-  b[1] = { owner: 'enemy', card: makeCard('neighbor', [1, 1, 5, 1]) };
-  const result = placeCard(b, 4, makeCard('no-same', [10, 1, 1, 1]), 'player',
+  b[4] = { owner: 'enemy', card: makeCard('neighbor', [5, 1, 1, 1]) };
+  // Without Same Wall the A facing the edge does not count, leaving only one
+  // match (5 = 5). No SAME, and 5 > 5 is false, so nothing flips.
+  const result = placeCard(b, 1, makeCard('no-same', [10, 1, 5, 1]), 'player',
     { same: true, plus: false, sameWall: false });
   assert.equal(result.special, null);
   assert.deepEqual(result.flipped, []);
+});
+
+test('Same uses original printed ranks even when Elemental is active', () => {
+  const b = blankBoard();
+  b[1] = { owner: 'enemy', card: makeCard('e1', [1, 1, 5, 1], 'water') };
+  b[5] = { owner: 'enemy', card: makeCard('e2', [1, 1, 1, 3], 'water') };
+  // Printed ranks match on two sides (top 5=5, right 3=3). Elemental would turn
+  // the top comparison into 5 vs 6, but Same must ignore that and flip both.
+  const result = placeCard(b, 4, makeCard('p', [5, 3, 1, 1], 'fire'), 'player',
+    { same: true, plus: false, elemental: true }, { 1: 'water' });
+  assert.equal(result.special, 'same');
+  assert.deepEqual([...result.flipped].sort(), [1, 5]);
+});
+
+test('Plus uses original printed ranks even when Elemental is active', () => {
+  const b = blankBoard();
+  b[1] = { owner: 'enemy', card: makeCard('e1', [1, 1, 5, 1], 'water') };
+  b[5] = { owner: 'enemy', card: makeCard('e2', [1, 1, 1, 6], 'water') };
+  // Printed sums: top 3+5=8, right 2+6=8 -> PLUS. Elemental changes the top sum
+  // to 3+6=9, but Plus must use printed ranks and flip both.
+  const result = placeCard(b, 4, makeCard('p', [3, 2, 1, 1], 'fire'), 'player',
+    { same: false, plus: true, elemental: true }, { 1: 'water' });
+  assert.equal(result.special, 'plus');
+  assert.deepEqual([...result.flipped].sort(), [1, 5]);
+});
+
+test('Same Wall matches the printed A even on a weakening elemental tile', () => {
+  const b = blankBoard();
+  b[4] = { owner: 'enemy', card: makeCard('neighbor', [5, 1, 1, 1]) };
+  // The placed A sits on a water tile that would weaken it to 9, but Same Wall
+  // uses the printed A, so it still matches the wall and Same flips the neighbor.
+  const result = placeCard(b, 1, makeCard('wall', [10, 1, 5, 1], 'fire'), 'player',
+    { same: true, plus: false, sameWall: true, elemental: true }, { 1: 'water' });
+  assert.equal(result.special, 'same');
+  assert.deepEqual(result.flipped, [4]);
+});
+
+test('AI simulates elemental captures with the same tile layout as the real placement', () => {
+  const b = blankBoard();
+  b[7] = { owner: 'player', card: makeCard('target', [5, 1, 1, 1], 'water') };
+  // Default elemental board: cell 4 is thunder. A thunder card placed there gets
+  // +1 (bottom 5 -> 6), beating the target's top 5. No other cell yields a flip,
+  // so a correct simulation must pick cell 4 deterministically.
+  const hand = [makeCard('attacker', [1, 1, 5, 1], 'thunder')];
+  const rules = { same: false, plus: false, elemental: true };
+  const mv = chooseMove('greedy', b, hand, [], rules);
+  assert.equal(mv.cell, 4);
+  // The real placement (no explicit elements) must use the same default layout.
+  const real = placeCard(b, mv.cell, hand[mv.handIndex], 'enemy', rules);
+  assert.deepEqual(real.flipped, [7]);
 });
 
 test('all AI personalities choose legal moves', () => {

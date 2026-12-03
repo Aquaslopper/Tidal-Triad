@@ -11,9 +11,11 @@ interface Props {
   hidden?: boolean;
   showName?: boolean;
   interactive?: boolean;
+  /** Element of the board tile this card occupies; adjusts displayed ranks. */
+  tileElement?: ElementType;
 }
 
-const ELEMENT_ICONS: Record<ElementType, { icon: string; color: string; label: string }> = {
+export const ELEMENT_ICONS: Record<ElementType, { icon: string; color: string; label: string }> = {
   water: { icon: '💧', color: '#38bdf8', label: 'Water' },
   fire: { icon: '🔥', color: '#f87171', label: 'Fire' },
   thunder: { icon: '⚡', color: '#facc15', label: 'Thunder' },
@@ -42,6 +44,7 @@ export default function Card({
   hidden,
   showName,
   interactive = true,
+  tileElement,
 }: Props) {
   const sizeClasses = {
     sm: 'w-20 md:w-24 text-xs aspect-[3/4]',
@@ -73,6 +76,8 @@ export default function Card({
   }
 
   const [t, r, b, l] = card.ranks;
+  // Elemental tiles raise matching cards by 1 and weaken others by 1 (FF8 rule).
+  const bonus = tileElement ? (card.element === tileElement ? 1 : -1) : 0;
   const elem = card.element ? ELEMENT_ICONS[card.element] : null;
   const isHighLevel = card.level >= 6;
   const rankSize = size === 'lg' || size === 'xl' ? 'text-[1.15em]' : 'text-[0.85em]';
@@ -102,16 +107,16 @@ export default function Card({
       {/* Ranks Cross (classic Triple Triad layout) with darkened backing */}
       <div className={`absolute left-1 top-1 aspect-square pointer-events-none rank-quadrant ${rankWidth}`}>
         <span className={`card-rank rank-top ${rankSize}`}>
-          {rankLabel(t)}
+          {rankLabel(t + bonus)}
         </span>
         <span className={`card-rank rank-right ${rankSize}`}>
-          {rankLabel(r)}
+          {rankLabel(r + bonus)}
         </span>
         <span className={`card-rank rank-bottom ${rankSize}`}>
-          {rankLabel(b)}
+          {rankLabel(b + bonus)}
         </span>
         <span className={`card-rank rank-left ${rankSize}`}>
-          {rankLabel(l)}
+          {rankLabel(l + bonus)}
         </span>
       </div>
 
