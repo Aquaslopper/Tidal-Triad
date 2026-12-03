@@ -66,7 +66,7 @@ app.whenReady().then(async () => {
         throw new Error('Save did not survive restart or appear on the title screen');
       }
     }
-    return 'Title screen, fifteen images, and save ${process.env.TIDAL_SMOKE_PHASE} passed';
+    return 'Title screen, eighteen images, and save ${process.env.TIDAL_SMOKE_PHASE} passed';
   })()`);
   console.log(result);
   clearTimeout(timeout);

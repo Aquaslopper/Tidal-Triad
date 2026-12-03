@@ -45,8 +45,8 @@ test('match backgrounds are distinct, available, and all selectable', () => {
 const makeCard = (id, ranks, element) => ({ id, name: id, art: 'c-fin', level: 1, ranks, element, flavor: '' });
 const blankBoard = () => Array(9).fill(null);
 
-test('all 60 unique cards have art and an obtainable source', () => {
-  assert.equal(CARDS.length, 60);
+test('all 82 unique cards have art and an obtainable source', () => {
+  assert.equal(CARDS.length, 82);
   assert.equal(new Set(CARDS.map((card) => card.id)).size, CARDS.length);
   const sources = new Set([
     ...STARTER_DECK,
