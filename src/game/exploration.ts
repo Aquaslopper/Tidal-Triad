@@ -47,6 +47,21 @@ export const SHORE_FINDS: ShoreFind[] = [
     x: 25, y: 30, unlockAfter: 'miyu', rewardId: 'sunward_guard',
     story: 'The temple steps lead to a terrace filled with warm light. Pilgrims stop here to eat fruit and watch the boats below. Beside a stone guardian, someone has left a card as a small thank-you for another safe journey.',
   },
+  {
+    id: 'glowpool', name: 'Glowing Tidepool', region: 'Besaid lagoon',
+    x: 22, y: 68, unlockAfter: 'nalu', rewardId: 'slime_find',
+    story: 'A hidden tidepool glows with bioluminescent slime after dark. The gentle creatures seem to welcome quiet visitors who sit and watch the stars.',
+  },
+  {
+    id: 'driftlog', name: 'Driftwood Haven', region: 'Kilika shores',
+    x: 38, y: 62, unlockAfter: 'marou', rewardId: 'turtle_find',
+    story: 'An ancient driftwood log rests on the beach, home to a young turtle hitching a ride from distant waters. It blinks sleepily at passersby.',
+  },
+  {
+    id: 'volcanicrock', name: 'Sunbaked Stones', region: 'Volcanic coast',
+    x: 78, y: 44, unlockAfter: 'bakkum', rewardId: 'bull_find',
+    story: 'Warm volcanic rocks make a perfect napping spot for a young bull calf. Its golden hide gleams in the afternoon sun.',
+  },
 ];
 
 export const canExplore = (find: ShoreFind, defeated: string[]) =>

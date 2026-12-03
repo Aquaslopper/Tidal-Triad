@@ -69,7 +69,7 @@ Around the matches there is a small adventure layer:
   and Hard always enables Combo and Chain Attack and sharpens them one
   rung (`src/game/difficulty.ts`).
 - An **Explore tab** with 7 shore-find spots that grant exclusive cards.
-- A **card binder** archiving all 63 cards.
+- A **card binder** archiving all 82 cards.
 - A **story journal** (Pilgrimage Chronicles) that fills in as you progress.
 - A **tutorial** with illustrated rule pages and a practice match.
 - **Options** for sound/music settings and user-provided background music.
@@ -117,7 +117,7 @@ in `assets/img/` beside the launcher EXE — see Section 14.
 │  Game core (src/game/*) — pure TypeScript, no React          │
 │  · logic.ts    rules engine (flips, Same/Plus/Combo)         │
 │  · ai.ts       rival personalities                           │
-│  · cards.ts    63 cards, 7 rivals, starter deck              │
+│  · cards.ts    82 cards, 7 rivals, starter deck              │
 │  · store.ts    save schema, migration, match rewards         │
 │  · sound.ts    synthesized sound effects + ocean ambience    │
 │  · music.ts    user-provided looping music (IndexedDB)       │
@@ -160,7 +160,7 @@ tidal-triad/
 │   ├── bg-match-*.jpg          Four rotating match backgrounds
 │   ├── bg-beach.jpg            Default sunny beach background
 │   ├── map-island.jpg          Island map artwork
-│   └── c-*.jpg                 Eleven creature renders used by all 63 cards
+│   └── c-*.jpg                 Eleven creature renders used by all 82 cards
 ├── .github/workflows/
 │   └── windows-build.yml       CI: test → smoke test → Windows build
 ├── src/
@@ -325,7 +325,7 @@ same `placeCard` function the player uses, so the AI can never break the rules.
 
 ### Cards
 
-`CARDS` is the master catalog: **63 cards**, grouped by level 1–8. Each card
+`CARDS` is the master catalog: **82 cards**, grouped by level 1–8. Each card
 definition contains:
 
 - `id` — stable unique string (never reuse or rename an id; saves reference it).
@@ -354,7 +354,7 @@ percent), an emoji `avatarIcon`, a color, and three dialogue lines
 Every rival also has a `rematchDeck`: after the first win, the rival dialog
 offers a **Rare Rematch** whose five dealt cards come from that second deck.
 This is how the highest-level cards (including several level-8 cards) enter
-the game. The tests enforce that every one of the 63 cards is obtainable
+the game. The tests enforce that every one of the 82 cards is obtainable
 through *some* source (starter, rival deck, rematch deck, or shore find).
 
 ### Shore finds
@@ -656,7 +656,7 @@ suite uses Node's built-in test runner and bundles the TypeScript game modules
 with esbuild on the fly — no extra test framework to install.
 
 - **`tests/game.test.mjs`** — the rules/save contract:
-  - all 63 cards exist, have artwork files, and are obtainable;
+  - all 82 cards exist, have artwork files, and are obtainable;
   - shore finds unlock in order, cannot be farmed, and can be recovered
     after a loss;
   - stake/tutorial/free reward rules are distinct;
