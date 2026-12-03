@@ -28,7 +28,7 @@ jobs:
           if (-not $dir) { throw 'Missing distribution folder' }
           if (-not (Test-Path (Join-Path $dir.FullName 'Tidal Triad.exe'))) { throw 'Missing game executable' }
           $images = Get-ChildItem (Join-Path $dir.FullName 'assets/img') -File
-          if ($images.Count -ne 15) { throw "Expected 15 images, found $($images.Count)" }
+          if ($images.Count -ne 18) { throw "Expected 18 images, found $($images.Count)" }
       - name: Upload Windows distribution
         uses: actions/upload-artifact@v4
         with:

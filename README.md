@@ -39,7 +39,7 @@ release/Tidal-Triad-1.0.0/
 ├── resources/               Electron app bundle
 ├── ...                      (other Electron runtime files)
 └── assets/
-    └── img/                 The 15 images the game loads at runtime
+    └── img/                 The 18 images the game loads at runtime
 ```
 
 Zip the whole `Tidal-Triad-1.0.0` folder for distribution. Players do not need Node, a browser, a server, WebView2, or an installer.
@@ -50,13 +50,13 @@ The browser and local development builds are unchanged: Vite still serves/copies
 
 Builds are unsigned; Windows SmartScreen may warn when running them.
 
-GitHub Actions runs the tests, an Electron smoke test, and the Windows build, then uploads the whole `Tidal-Triad-*` distribution folder as the `tidal-triad-windows` workflow artifact. The smoke test opens the desktop shell twice with a temporary profile to check the title screen, all fifteen images, and save persistence. It does not test the packaged executable or replace manual Windows verification. Run the workflow after pushing the branch, then download the artifact from that run's Actions page. The workflow does not publish a release.
+GitHub Actions runs the tests, an Electron smoke test, and the Windows build, then uploads the whole `Tidal-Triad-*` distribution folder as the `tidal-triad-windows` workflow artifact. The smoke test opens the desktop shell twice with a temporary profile to check the title screen, all eighteen images, and save persistence. It does not test the packaged executable or replace manual Windows verification. Run the workflow after pushing the branch, then download the artifact from that run's Actions page. The workflow does not publish a release.
 
 ## Windows verification checklist
 
 Before distribution, test the unpacked build on a clean Windows machine:
 
-- Copy the whole `Tidal-Triad-1.0.0` folder to a path containing spaces and launch `Tidal Triad.exe`; check the window, taskbar/Explorer icons, and all fifteen images.
+- Copy the whole `Tidal-Triad-1.0.0` folder to a path containing spaces and launch `Tidal Triad.exe`; check the window, taskbar/Explorer icons, and all eighteen images.
 - Temporarily rename `assets` and relaunch: an error dialog should name the expected folder. Restore it afterwards.
 - Try menu sounds, surf and sound toggles, the master volume, fullscreen, and a full Nalu match with drag, click, and keyboard input.
 - Export a backup and load it again; verify invalid files and cancelled imports do not replace progress.

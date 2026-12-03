@@ -679,11 +679,11 @@ with esbuild on the fly — no extra test framework to install.
   image folder: unpackaged vs. packaged runs, paths with spaces, and
   traversal rejection for both POSIX and Windows path semantics.
 - **`tests/run-electron-smoke.cjs`** — launches the real desktop app twice
-  against a temporary profile and verifies the title screen, all fifteen
+  against a temporary profile and verifies the title screen, all eighteen
   images, and that saves persist between launches.
 - **`.github/workflows/windows-build.yml`** — on push: installs, runs the
   tests and smoke test, builds the Windows distribution folder, verifies it
-  contains the EXE and all 15 images, and uploads it as the
+  contains the EXE and all 18 images, and uploads it as the
   `tidal-triad-windows` artifact for manual verification.
 
 When you change rules, rewards or the save schema, expect these tests to
