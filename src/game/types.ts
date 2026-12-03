@@ -5,13 +5,13 @@ export type ElementType = 'water' | 'fire' | 'thunder' | 'ice' | 'holy' | 'wind'
 export interface CardDef {
   id: string;
   name: string;
-  art: string; // base image key: c-fin, c-crab, c-bird, c-hound, c-golem, c-serpent, c-sprite, c-whale
+  art: string;
   level: number;
   /** top, right, bottom, left (1-10, 10 shown as A) */
   ranks: [number, number, number, number];
   flavor: string;
   element?: ElementType;
-  filter?: string; // CSS filter for color variation on PS2 renders
+  filter?: string;
   sphere?: 'Power' | 'Mana' | 'Speed' | 'Ability' | 'Fayth';
 }
 
@@ -21,13 +21,16 @@ export interface BoardCard {
   justFlipped?: boolean;
 }
 
-export type Board = (BoardCard | null)[]; // 9 cells, row-major
+export type Board = (BoardCard | null)[];
 
 export type AIStyle = 'rookie' | 'greedy' | 'defender' | 'tactician';
 
 export interface Rules {
   same: boolean;
   plus: boolean;
+  elemental?: boolean;
+  /** Edges count as A during Same checks. */
+  sameWall?: boolean;
 }
 
 export interface Opponent {
@@ -37,9 +40,9 @@ export interface Opponent {
   location: string;
   style: AIStyle;
   rules: Rules;
-  deck: string[]; // card ids
-  rematchDeck?: string[]; // new cards enter the rotation after the first win
-  x: number; // map % position
+  deck: string[];
+  rematchDeck?: string[];
+  x: number;
   y: number;
   intro: string;
   winQuote: string;

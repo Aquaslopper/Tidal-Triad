@@ -1,5 +1,5 @@
 import type { AIStyle, Board, CardDef, Rules } from './types';
-import { emptyCells, placeCard } from './logic';
+import { emptyCells, placeCard, type ElementalBoard } from './logic';
 
 export interface Move { handIndex: number; cell: number }
 
@@ -19,44 +19,50 @@ function exposure(b: Board, cell: number, card: CardDef) {
   return weak;
 }
 
-export function chooseMove(style: AIStyle, board: Board, hand: CardDef[], playerHand: CardDef[], rules: Rules): Move {
+export function chooseMove(
+  style: AIStyle,
+  board: Board,
+  hand: CardDef[],
+  playerHand: CardDef[],
+  rules: Rules,
+  elements: ElementalBoard = {},
+): Move {
   const cells = emptyCells(board);
   const moves: Move[] = [];
   hand.forEach((_, handIndex) => cells.forEach((cell) => moves.push({ handIndex, cell })));
 
   if (style === 'rookie') {
-    // Mostly random, sometimes grabs an obvious flip
     if (Math.random() < 0.35) {
-      return best(moves, (m) => placeCard(board, m.cell, hand[m.handIndex], 'enemy', rules).flipped.length);
+      return best(moves, (m) => placeCard(board, m.cell, hand[m.handIndex], 'enemy', rules, elements).flipped.length);
     }
     return moves[Math.floor(Math.random() * moves.length)];
   }
 
   if (style === 'greedy') {
     return best(moves, (m) => {
-      const res = placeCard(board, m.cell, hand[m.handIndex], 'enemy', rules);
-      return res.flipped.length * 10 - hand[m.handIndex].level; // flips first, spend weak cards
+      const res = placeCard(board, m.cell, hand[m.handIndex], 'enemy', rules, elements);
+      return res.flipped.length * 10 - hand[m.handIndex].level;
     });
   }
 
   if (style === 'defender') {
     return best(moves, (m) => {
       const card = hand[m.handIndex];
-      const res = placeCard(board, m.cell, card, 'enemy', rules);
+      const res = placeCard(board, m.cell, card, 'enemy', rules, elements);
       return res.flipped.length * 6 - exposure(res.board, m.cell, card);
     });
   }
 
-  // tactician: one-ply lookahead vs player's best reply
+  // Tactician: one-ply lookahead against the player's strongest reply.
   return best(moves, (m) => {
     const card = hand[m.handIndex];
-    const res = placeCard(board, m.cell, card, 'enemy', rules);
+    const res = placeCard(board, m.cell, card, 'enemy', rules, elements);
     const after = score(res.board);
     const replyCells = emptyCells(res.board);
     if (!replyCells.length) return after * 10;
     let worst = Infinity;
     playerHand.forEach((pc) => replyCells.forEach((rc) => {
-      const r2 = placeCard(res.board, rc, pc, 'player', rules);
+      const r2 = placeCard(res.board, rc, pc, 'player', rules, elements);
       worst = Math.min(worst, score(r2.board));
     }));
     return worst * 10 + after * 2 - card.level;
