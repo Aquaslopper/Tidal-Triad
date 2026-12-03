@@ -64,6 +64,10 @@ Around the matches there is a small adventure layer:
 
 - An **island map** with 7 rivals, unlocked in sequence. Each rival has its
   own deck, AI personality, ruleset, dialogue and unlockable story chapter.
+  Before each match you can pick a **difficulty**: Easy strips every special
+  rule and softens the rival's mind, Normal plays them exactly as designed,
+  and Hard always enables Combo and Chain Attack and sharpens them one
+  rung (`src/game/difficulty.ts`).
 - An **Explore tab** with 7 shore-find spots that grant exclusive cards.
 - A **card binder** archiving all 60 cards.
 - A **story journal** (Pilgrimage Chronicles) that fills in as you progress.
@@ -164,6 +168,7 @@ tidal-triad/
 │   │   ├── types.ts            Shared types: cards, rivals, board, rules
 │   │   ├── cards.ts            Card catalog, rival definitions, starter deck
 │   │   ├── demo.ts             Scripted combo-demo board (guaranteed chain)
+│   │   ├── difficulty.ts       Easy/Normal/Hard rival scaling
 │   │   ├── logic.ts            Placement + flip resolution
 │   │   ├── ai.ts               Four AI personalities
 │   │   ├── exploration.ts      Seven shore-find stops
@@ -472,8 +477,11 @@ match (via `recordMatch`), claiming a shore find, opening the story log
   hover/click.
 - **`MapScreen`** — the painted island map with two tabs:
   **Rivals** (seven pins, locked until the previous rival is beaten; each
-  opens a dialog with dialogue, style/rules/stakes, and buttons for a
-  Classic Match and — after beating them — a Rare Rematch) and **Explore**
+  opens a dialog with dialogue, an Easy/Normal/Hard **difficulty selector**
+  whose choice live-updates the previewed Play Style and Arena Rules,
+  stakes, and buttons for a Classic Match and — after beating them — a Rare
+  Rematch; the chosen tier is applied by `App` to the rival's rules and AI
+  style when the challenge starts) and **Explore**
   (seven diamond shore-find markers; locked ones are inert, unlocked ones
   open a vignette dialog showing the reward card and an Add-to-binder /
   Find-again button). The header shows progress and links to the story log.

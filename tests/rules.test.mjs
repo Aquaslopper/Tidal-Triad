@@ -13,6 +13,7 @@ const compiled = await build({
       export { sound } from './src/game/sound.ts';
       export { placeCard, countOwned, effectiveRank, normalizeRules, describeRules, DEFAULT_ELEMENTAL_BOARD } from './src/game/logic.ts';
       export { comboDemoScenario, COMBO_DEMO_RULES } from './src/game/demo.ts';
+      export { applyDifficulty, DIFFICULTIES, difficultyLabel } from './src/game/difficulty.ts';
       export { chooseMove } from './src/game/ai.ts';
       export { MATCH_BACKGROUNDS, pickMatchBackground } from './src/game/backgrounds.ts';
     `,
@@ -162,6 +163,44 @@ test('the combo demo scenario guarantees a SAME capture with a three-card chain'
   // Seeds 1 and 5 (SAME), then the chain sweeps 0 (7>3), 8 (4>2) and 3 (4>2).
   assert.deepEqual([...result.flipped].sort(), [0, 1, 3, 5, 8]);
   assert.equal(result.chained, 3);
+});
+
+test('applyDifficulty shapes easy, normal and hard rival matches', () => {
+  const { applyDifficulty, DIFFICULTIES, difficultyLabel } = game;
+  assert.deepEqual(DIFFICULTIES.map((tier) => tier.key), ['easy', 'normal', 'hard']);
+  assert.equal(difficultyLabel('hard'), 'Hard');
+
+  // Easy strips every special rule and softens the rival one rung.
+  const easy = applyDifficulty(
+    { same: true, plus: true, combo: true, chainAttack: true, elemental: true },
+    'defender',
+    'easy',
+  );
+  assert.deepEqual(easy.rules, { same: false, plus: false });
+  assert.equal(easy.style, 'greedy');
+
+  // Normal is the identity: the rival plays exactly their own game.
+  const rules = { same: true, plus: false };
+  assert.deepEqual(applyDifficulty(rules, 'tactician', 'normal').rules, rules);
+  assert.equal(applyDifficulty(rules, 'tactician', 'normal').style, 'tactician');
+
+  // Hard always enables Combo and Chain Attack and sharpens the rival.
+  const hard = applyDifficulty({ same: false, plus: false }, 'rookie', 'hard');
+  assert.equal(hard.rules.chainAttack, true);
+  assert.equal(hard.rules.combo, true);
+  assert.equal(hard.style, 'greedy');
+
+  // The style ladder clamps at both ends.
+  assert.equal(applyDifficulty({ same: false, plus: false }, 'tactician', 'hard').style, 'tactician');
+  assert.equal(applyDifficulty({ same: true, plus: false }, 'rookie', 'easy').style, 'rookie');
+
+  // A hard Nalu-style match really chains basic captures through the engine.
+  const b = Array(9).fill(null);
+  b[1] = { owner: 'enemy', card: makeCard('mid', [1, 1, 5, 7]) };
+  b[0] = { owner: 'enemy', card: makeCard('behind', [1, 2, 1, 1]) };
+  const scaled = applyDifficulty({ same: false, plus: false }, 'rookie', 'hard');
+  const result = placeCard(b, 4, makeCard('placed', [6, 1, 1, 1]), 'player', scaled.rules);
+  assert.deepEqual([...result.flipped].sort(), [0, 1]);
 });
 
 test('normalizeRules enforces the FF8 rule dependencies', () => {
