@@ -54,6 +54,7 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
   const [sel, setSel] = useState<number | null>(null);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [dragOverCell, setDragOverCell] = useState<number | null>(null);
+  const [previewCell, setPreviewCell] = useState<number | null>(null);
   const [lastPlacedCell, setLastPlacedCell] = useState<number | null>(null);
   const [previewCard, setPreviewCard] = useState<CardDef | null>(null);
   const [bannerText, setBannerText] = useState<string | null>(null);
@@ -88,6 +89,25 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
   const pScore = countOwned(board, 'player', pHand.length);
   const eScore = countOwned(board, 'enemy', eHand.length);
   const filled = board.filter(Boolean).length;
+  const comboActive = Boolean(opponent.rules.combo && (opponent.rules.same || opponent.rules.plus));
+
+  // Placement preview: while hovering or dragging over an empty space, show
+  // which enemy cards would flip — and which flips come purely from a Combo
+  // chain, so chain opportunities are visible before committing a card.
+  const placementPreview = (() => {
+    if (previewCell === null || sel === null || over || turn !== 'player') return null;
+    const card = pHand[sel];
+    if (!card || board[previewCell]) return null;
+    const withCombo = placeCard(board, previewCell, card, 'player', opponent.rules, elements);
+    const chains = new Set<number>();
+    if (comboActive) {
+      const plain = placeCard(board, previewCell, card, 'player', { ...opponent.rules, combo: false }, elements);
+      withCombo.flipped.forEach((n) => {
+        if (!plain.flipped.includes(n)) chains.add(n);
+      });
+    }
+    return { flips: new Set(withCombo.flipped), chains };
+  })();
 
   // Kickoff banner must clean up even if the player leaves during the coin toss.
   useEffect(() => {
@@ -179,6 +199,7 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
     setSel(null);
     setDragIndex(null);
     setDragOverCell(null);
+    setPreviewCell(null);
     setDialogue(
       `You played ${card.name}!` +
       (res.flipped.length ? ` Flipped ${res.flipped.length} card(s)!` : '') +
@@ -269,6 +290,9 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
             <div className="text-[10px] sm:text-xs text-cyan-200 font-bold uppercase tracking-widest text-center">
               Hand ({pHand.length})
               <div className="normal-case tracking-normal text-amber-100/90 font-normal text-[9px] sm:text-[10px]">drag or click</div>
+              {comboActive && (
+                <div className="normal-case tracking-normal text-fuchsia-300 font-normal text-[9px] sm:text-[10px]">⚡ purple glow = combo chain flip</div>
+              )}
             </div>
             {pHand.map((c, i) => (
               <div
@@ -299,6 +323,7 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
                 onDragEnd={() => {
                   setDragIndex(null);
                   setDragOverCell(null);
+                  setPreviewCell(null);
                 }}
                 className={`game-hand-card ${dragIndex === i ? 'card-dragging' : turn === 'player' && !over ? 'card-draggable' : ''}`}
               >
@@ -331,15 +356,26 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
                       playToCell(i);
                     }
                   }}
-                  onMouseEnter={() => cell && setPreviewCard(cell.card)}
+                  onMouseEnter={() => {
+                    if (cell) {
+                      setPreviewCard(cell.card);
+                    } else if (sel !== null && turn === 'player' && !over) {
+                      setPreviewCell(i);
+                    }
+                  }}
+                  onMouseLeave={() => setPreviewCell((cur) => (cur === i ? null : cur))}
                   onDragOver={(e) => {
                     if (!cell && turn === 'player' && dragIndex !== null && e.dataTransfer.types.includes(CARD_DRAG_TYPE)) {
                       e.preventDefault();
                       e.dataTransfer.dropEffect = 'move';
                       setDragOverCell(i);
+                      setPreviewCell(i);
                     }
                   }}
-                  onDragLeave={() => setDragOverCell((cur) => (cur === i ? null : cur))}
+                  onDragLeave={() => {
+                    setDragOverCell((cur) => (cur === i ? null : cur));
+                    setPreviewCell((cur) => (cur === i ? null : cur));
+                  }}
                   onDrop={(e) => {
                     if (dragIndex === null || !e.dataTransfer.types.includes(CARD_DRAG_TYPE)) return;
                     e.preventDefault();
@@ -348,14 +384,26 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
                     const fromData = Number(raw);
                     if (Number.isInteger(fromData) && fromData === dragIndex) placePlayerCard(i, fromData);
                   }}
-                  className={`game-board-cell cell rounded-md flex items-center justify-center p-1 transition-all ${
-                    !cell && sel !== null && turn === 'player'
-                      ? 'cell-open ring-2 ring-amber-300 ring-offset-2 animate-pulse bg-amber-200/40'
+                  className={`game-board-cell cell relative rounded-md flex items-center justify-center p-1 transition-all ${
+                    !cell && placementPreview?.chains.has(i)
+                      ? 'cell-preview-chain'
+                      : !cell && placementPreview?.flips.has(i)
+                      ? 'cell-preview-flip'
+                      : !cell && sel !== null && turn === 'player'
+                      ? 'cell-open animate-pulse'
                       : ''
                   } ${!cell && dragIndex !== null && turn === 'player' ? 'cell-drop-ready' : ''} ${
                     dragOverCell === i ? 'cell-drop-hover' : ''
                   }`}
                 >
+                  {!cell && placementPreview?.chains.has(i) && (
+                    <span
+                      className="absolute top-0 right-1 z-10 text-[10px] sm:text-sm drop-shadow"
+                      title="Combo chain capture!"
+                    >
+                      ⚡
+                    </span>
+                  )}
                   {cell ? (
                     <div className={`relative w-full h-full ${lastPlacedCell === i ? 'card-placed' : ''}`}>
                       <Card

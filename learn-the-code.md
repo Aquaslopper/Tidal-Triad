@@ -489,7 +489,10 @@ match (via `recordMatch`), claiming a shore find, opening the story log
     select then click a cell, and full keyboard control (cards and empty
     cells are focusable buttons operable with Enter/Space).
   - A card inspector preview on very wide screens; hover/focus previews the
-    card being considered.
+    card being considered. With a card selected, hovering or dragging over an
+    empty space previews the flip result: amber rings mark enemy cards that
+    would flip, and a purple ring with a ⚡ badge marks cards that would flip
+    *only* through a Combo chain reaction.
   - Placement animation (pop-in), flip animation, SAME/PLUS banners — plus a
     dedicated `COMBO!` banner, fanfare, and dialogue line whenever a chain
     reaction fires — rival dialogue lines reacting to big plays, and the
