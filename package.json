@@ -40,7 +40,8 @@
     "files": [
       "dist/**",
       "package.json",
-      "main.cjs"
+      "main.cjs",
+      "preload.cjs"
     ],
     "directories": {
       "output": "release"

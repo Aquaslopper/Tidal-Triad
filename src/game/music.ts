@@ -83,14 +83,14 @@ class UserMusic {
     return this.trackName;
   }
 
-  public async setTrack(file: File): Promise<void> {
+  public async setTrack(file: Blob, name: string): Promise<void> {
     if (!file.size || file.size > MAX_TRACK_BYTES) {
       throw new Error('Choose a music file smaller than 25 MB.');
     }
-    if (!file.type.startsWith('audio/') && !/\.(mp3|ogg|wav|m4a|aac|flac|opus|webm)$/i.test(file.name)) {
+    if (!file.type.startsWith('audio/') && !/\.(mp3|ogg|wav|m4a|aac|flac|opus|webm)$/i.test(name)) {
       throw new Error('Choose a supported audio file (such as MP3, OGG, WAV, or M4A).');
     }
-    const track = { blob: file, name: file.name };
+    const track = { blob: file, name };
     await writeTrack(track);
     this.useTrack(track);
   }

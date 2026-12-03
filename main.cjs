@@ -16,6 +16,9 @@ app.setName('Tidal Triad');
 if (process.platform === 'win32') app.setAppUserModelId('com.tidaltriad.app');
 
 ipcMain.handle('select-music', async (event) => {
+  const senderUrl = event.senderFrame?.url;
+  if (senderUrl !== 'tidal://game/index.html') throw new Error('Music selection is unavailable here.');
+
   const owner = BrowserWindow.fromWebContents(event.sender);
   if (!owner) throw new Error('Could not open the music file picker.');
 

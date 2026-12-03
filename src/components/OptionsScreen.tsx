@@ -10,6 +10,11 @@ interface Props {
   onBack: () => void;
 }
 
+const AUDIO_MIME_TYPES: Record<string, string> = {
+  mp3: 'audio/mpeg', ogg: 'audio/ogg', wav: 'audio/wav', m4a: 'audio/mp4',
+  aac: 'audio/aac', flac: 'audio/flac', opus: 'audio/opus', webm: 'audio/webm',
+};
+
 export default function OptionsScreen({ save, onLoad, onBack }: Props) {
   const [volume, setVolume] = useState(sound.volume);
   const [musicVolume, setMusicVolume] = useState(userMusic.volume);
@@ -18,7 +23,8 @@ export default function OptionsScreen({ save, onLoad, onBack }: Props) {
   const [musicPlaying, setMusicPlaying] = useState(userMusic.isPlaying);
   const [fullscreen, setFullscreen] = useState(Boolean(document.fullscreenElement));
   const [status, setStatus] = useState('');
-  const input = useRef<HTMLInputElement>(null);
+  const musicInput = useRef<HTMLInputElement>(null);
+  const backupInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const syncFullscreen = () => setFullscreen(Boolean(document.fullscreenElement));
@@ -40,16 +46,36 @@ export default function OptionsScreen({ save, onLoad, onBack }: Props) {
     }
   };
 
-  const selectMusic = async (file: File | undefined) => {
+  const selectMusicFile = async (file: Blob, name: string) => {
+    await userMusic.setTrack(file, name);
+    setTrackName(name);
+    setStatus('Music saved on this device. Press Play to start it.');
+  };
+
+  const chooseMusic = async () => {
+    if (!window.electronAPI) {
+      musicInput.current?.click();
+      return;
+    }
+    try {
+      const selected = await window.electronAPI.selectMusic();
+      if (!selected) return;
+      const extension = selected.name.split('.').pop()?.toLowerCase() ?? '';
+      const bytes = Uint8Array.from(atob(selected.data), (character) => character.charCodeAt(0));
+      await selectMusicFile(new Blob([bytes], { type: AUDIO_MIME_TYPES[extension] ?? 'application/octet-stream' }), selected.name);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not save this music file.');
+    }
+  };
+
+  const selectBrowserMusic = async (file: File | undefined) => {
     if (!file) return;
     try {
-      await userMusic.setTrack(file);
-      setTrackName(file.name);
-      setStatus('Music saved on this device. Press Play to start it.');
+      await selectMusicFile(file, file.name);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Could not save this music file.');
     } finally {
-      if (input.current) input.current.value = '';
+      if (musicInput.current) musicInput.current.value = '';
     }
   };
 
@@ -110,7 +136,7 @@ export default function OptionsScreen({ save, onLoad, onBack }: Props) {
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Could not read the save file.');
     } finally {
-      if (input.current) input.current.value = '';
+      if (backupInput.current) backupInput.current.value = '';
     }
   };
 
@@ -165,11 +191,11 @@ export default function OptionsScreen({ save, onLoad, onBack }: Props) {
                   setMusicVolume(next);
                 }} />
               <div className="mt-3 flex flex-wrap items-center gap-3">
-                <button type="button" className="btn btn-blue text-xs" onClick={() => input.current?.click()}>
+                <button type="button" className="btn btn-blue text-xs" onClick={() => { void chooseMusic(); }}>
                   {trackName ? 'Choose Music' : 'Add Music'}
                 </button>
-                <input ref={input} type="file" accept="audio/*,.mp3,.ogg,.wav,.m4a,.aac,.flac,.opus,.webm" className="hidden" tabIndex={-1}
-                  onChange={(event) => { void selectMusic(event.target.files?.[0]); }} />
+                <input ref={musicInput} type="file" accept="audio/*,.mp3,.ogg,.wav,.m4a,.aac,.flac,.opus,.webm" className="hidden" tabIndex={-1}
+                  onChange={(event) => { void selectBrowserMusic(event.target.files?.[0]); }} />
                 <button type="button" className="btn text-xs" onClick={() => { void toggleMusic(); }} disabled={!trackName}>
                   {musicPlaying ? 'Pause' : 'Play'}
                 </button>
@@ -193,8 +219,8 @@ export default function OptionsScreen({ save, onLoad, onBack }: Props) {
               <p className="text-xs text-cyan-100 mt-1 leading-relaxed">Progress saves automatically. Export a backup or load one to replace the current save.</p>
               <div className="flex flex-wrap gap-4 mt-4">
                 <button className="btn text-xs" onClick={exportSave}>Export Save</button>
-                <button className="btn btn-blue text-xs" onClick={() => input.current?.click()}>Load Backup</button>
-                <input ref={input} type="file" accept=".json,application/json" className="hidden" tabIndex={-1}
+                <button className="btn btn-blue text-xs" onClick={() => backupInput.current?.click()}>Load Backup</button>
+                <input ref={backupInput} type="file" accept=".json,application/json" className="hidden" tabIndex={-1}
                   onChange={(event) => { void importSave(event.target.files?.[0]); }} />
               </div>
             </div>
