@@ -65,7 +65,7 @@ function RuleToggle({ row, rules, onToggle }: { row: RuleRow; rules: Rules; onTo
             {row.name.toUpperCase()}
           </span>
           {!available && row.needs && (
-            <span className="text-[10px] uppercase tracking-wider text-cyan-200/80 border border-white/20 rounded px-1.5 py-0.5">
+            <span className="text-[10px] uppercase tracking-wider text-amber-200 border border-amber-300/60 bg-amber-400/10 rounded px-1.5 py-0.5 font-bold">
               {row.needs.label}
             </span>
           )}
@@ -140,7 +140,12 @@ export default function MatchSettings({ opponentName, initialRules, onStart, onC
           ))}
         </div>
 
-        <div className="mt-4 win-sand px-3 py-2 text-center">
+        <p className="mt-3 text-[11px] text-cyan-200/90 italic text-center px-2 leading-snug">
+          COMBO chains the cards captured by SAME or PLUS — switch one of those on first,
+          then watch for the glowing <span className="text-amber-300 font-bold not-italic">COMBO!</span> banner when a chain fires.
+        </p>
+
+        <div className="mt-3 win-sand px-3 py-2 text-center">
           <span className="text-[10px] uppercase font-bold tracking-widest text-amber-900">Active rules: </span>
           <span className="text-sm font-serif font-bold text-stone-900">{describeRules(rules)}</span>
         </div>

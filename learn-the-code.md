@@ -223,7 +223,8 @@ This is the heart of the game. The main export is a pure function:
 - **Validation:** placing into an occupied or out-of-range cell throws an
   error. Callers are expected to only offer legal cells.
 - **Output:** a brand-new board array (the input board is never mutated),
-  the list of flipped cell indexes, and which special rule fired
+  the list of flipped cell indexes, how many of those flips came purely from
+  Combo chain reactions (`chained`), and which special rule fired
   (`'same'`, `'plus'`, `'same + plus'` or `null`) so the UI can show the
   right banner and play the right sound.
 
@@ -489,8 +490,10 @@ match (via `recordMatch`), claiming a shore find, opening the story log
     cells are focusable buttons operable with Enter/Space).
   - A card inspector preview on very wide screens; hover/focus previews the
     card being considered.
-  - Placement animation (pop-in), flip animation, SAME/PLUS banners, rival
-    dialogue lines reacting to big plays, and the end-of-match overlay:
+  - Placement animation (pop-in), flip animation, SAME/PLUS banners — plus a
+    dedicated `COMBO!` banner, fanfare, and dialogue line whenever a chain
+    reaction fires — rival dialogue lines reacting to big plays, and the
+    end-of-match overlay:
     on a stake/tutorial win you pick one of the rival's five *dealt* cards;
     on a stake loss you see which card is taken; free games never move cards.
   - Timers are tracked and cleaned up on unmount so leaving mid-match never

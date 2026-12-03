@@ -22,6 +22,8 @@ export const DEFAULT_ELEMENTAL_BOARD: ElementalBoard = {
 export interface PlaceResult {
   board: Board;
   flipped: number[];
+  /** Cards captured purely by a Combo chain reaction (not by placement or seeds). */
+  chained: number;
   special: 'same' | 'plus' | 'same + plus' | null;
 }
 
@@ -100,6 +102,7 @@ export function placeCard(
   // into neighboring weaker cards, exactly like FF8 where Combo needs Same or Plus.
   const seeds = [...new Set(comboSeeds)];
   seeds.forEach((n) => flipped.add(n));
+  const chainFlips = new Set<number>();
   if (rules.combo) {
     const queue = [...seeds];
     while (queue.length) {
@@ -108,6 +111,7 @@ export function placeCard(
       DIRS[current].forEach(([n, mine, theirs]) => {
         if (b[n] && b[n]!.owner !== owner && !flipped.has(n) && rank(source, mine, current) > rank(b[n]!.card, theirs, n)) {
           flipped.add(n);
+          chainFlips.add(n);
           queue.push(n);
         }
       });
@@ -118,6 +122,7 @@ export function placeCard(
   return {
     board: b,
     flipped: [...flipped],
+    chained: chainFlips.size,
     special: didSame && didPlus ? 'same + plus' : didSame ? 'same' : didPlus ? 'plus' : null,
   };
 }

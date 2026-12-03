@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Board, CardDef, Opponent, Owner } from '../game/types';
 import { CARD_MAP } from '../game/cards';
-import { placeCard, countOwned, DEFAULT_ELEMENTAL_BOARD, describeRules, type ElementalBoard } from '../game/logic';
+import { placeCard, countOwned, DEFAULT_ELEMENTAL_BOARD, describeRules, type ElementalBoard, type PlaceResult } from '../game/logic';
 import { chooseMove } from '../game/ai';
 import { sound } from '../game/sound';
 import type { MatchMode } from '../game/store';
@@ -68,6 +68,18 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
     timers.current.push(window.setTimeout(callback, delay));
   };
 
+  // SAME/PLUS banner, plus a dedicated COMBO banner whenever chain flips happen.
+  const announceSpecial = (res: PlaceResult) => {
+    if (res.flipped.length > 0) later(() => sound.flip(), 150);
+    if (!res.special && res.chained === 0) return;
+    later(() => sound.combo(), 300);
+    const label = res.chained > 0
+      ? `${res.special ? `${res.special.toUpperCase()} + ` : ''}COMBO!`
+      : `${res.special!.toUpperCase()}!`;
+    setBannerText(label);
+    later(() => setBannerText(null), 1400);
+  };
+
   useEffect(() => () => timers.current.forEach((id) => window.clearTimeout(id)), []);
 
   const theme = getOpponentTheme(opponent.id);
@@ -98,21 +110,16 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
       sound.placeCard();
       const res = placeCard(board, mv.cell, card, 'enemy', opponent.rules, elements);
 
-      if (res.flipped.length > 0) {
-        later(() => sound.flip(), 150);
-      }
-      if (res.special) {
-        later(() => sound.combo(), 300);
-        setBannerText(res.special.toUpperCase() + '!');
-        later(() => setBannerText(null), 1400);
-      }
+      announceSpecial(res);
 
       setBoard(res.board);
       setLastPlacedCell(mv.cell);
       later(() => setLastPlacedCell((cur) => (cur === mv.cell ? null : cur)), 420);
       setEHand(eHand.filter((_, i) => i !== mv.handIndex));
 
-      if (res.flipped.length > 1) {
+      if (res.chained > 0) {
+        setDialogue(`${opponent.name}: “Combo chain! ${res.chained} more card(s) swept up by the tide!”`);
+      } else if (res.flipped.length > 1) {
         setDialogue(`${opponent.name}: “That’s how we control the tide!”`);
       } else {
         setDialogue(`${opponent.name} plays ${card.name}.`);
@@ -163,14 +170,7 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
     sound.placeCard();
     const res = placeCard(board, cell, card, 'player', opponent.rules, elements);
 
-    if (res.flipped.length > 0) {
-      later(() => sound.flip(), 150);
-    }
-    if (res.special) {
-      later(() => sound.combo(), 300);
-      setBannerText(res.special.toUpperCase() + '!');
-      later(() => setBannerText(null), 1400);
-    }
+    announceSpecial(res);
 
     setBoard(res.board);
     setLastPlacedCell(cell);
@@ -179,7 +179,11 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
     setSel(null);
     setDragIndex(null);
     setDragOverCell(null);
-    setDialogue(`You played ${card.name}! ${res.flipped.length ? `Flipped ${res.flipped.length} card(s)!` : ''}`);
+    setDialogue(
+      `You played ${card.name}!` +
+      (res.flipped.length ? ` Flipped ${res.flipped.length} card(s)!` : '') +
+      (res.chained > 0 ? ` Combo chained ${res.chained} more!` : ''),
+    );
     setTurn('enemy');
   };
 
@@ -386,8 +390,8 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
             {/* In-game Floating Combo Banner */}
             {bannerText && (
               <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-30">
-                <div className="win px-6 py-3 border-4 border-amber-300 shadow-[0_0_30px_rgba(255,200,50,0.8)] animate-bounce">
-                  <span className="ps2-title text-3xl sm:text-4xl text-amber-300 font-extrabold tracking-widest">
+                <div className="win px-4 sm:px-6 py-3 border-4 border-amber-300 shadow-[0_0_30px_rgba(255,200,50,0.8)] animate-bounce">
+                  <span className="ps2-title text-2xl sm:text-4xl text-amber-300 font-extrabold tracking-widest whitespace-nowrap">
                     {bannerText}
                   </span>
                 </div>

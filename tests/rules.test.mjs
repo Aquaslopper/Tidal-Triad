@@ -88,6 +88,7 @@ test('Same flips matching neighbors and chains a Combo into weaker enemies', () 
   assert.equal(result.special, 'same');
   // Seeds 1 and 5 flip via SAME; the chain then rolls into 0 (7 > 2) and 8 (4 > 3).
   assert.deepEqual([...result.flipped].sort(), [0, 1, 5, 8]);
+  assert.equal(result.chained, 2);
   assert.equal(result.board[0].owner, 'player');
   assert.equal(result.board[8].owner, 'player');
 });
@@ -97,6 +98,7 @@ test('Same without the Combo rule flips matches but never chains', () => {
   const result = placeCard(b, 4, makeCard('same', [5, 1, 1, 1]), 'player', { same: true, plus: false });
   assert.equal(result.special, 'same');
   assert.deepEqual([...result.flipped].sort(), [1, 5]);
+  assert.equal(result.chained, 0);
   assert.equal(result.board[0].owner, 'enemy');
   assert.equal(result.board[8].owner, 'enemy');
 });
@@ -107,7 +109,21 @@ test('Combo never chains from a basic capture, even when enabled', () => {
   const result = placeCard(b, 4, makeCard('big', [6, 1, 1, 1]), 'player', { same: false, plus: false, combo: true });
   assert.equal(result.special, null);
   assert.deepEqual(result.flipped, [1]);
+  assert.equal(result.chained, 0);
   assert.equal(result.board[0].owner, 'enemy');
+});
+
+test('chained counts only cards captured purely by the chain reaction', () => {
+  const b = blankBoard();
+  // Plus seeds: top sum 5+4=9, right sum 5+4=9. Cells 1 and 5 are also basic
+  // captures (5 > 4), so only cell 0 — taken solely by the chain (3 > 2) — counts.
+  b[1] = { owner: 'enemy', card: makeCard('top', [1, 1, 4, 3]) };
+  b[5] = { owner: 'enemy', card: makeCard('right', [1, 1, 1, 4]) };
+  b[0] = { owner: 'enemy', card: makeCard('chain', [1, 2, 1, 1]) };
+  const result = placeCard(b, 4, makeCard('p', [5, 5, 1, 1]), 'player', { same: false, plus: true, combo: true });
+  assert.equal(result.special, 'plus');
+  assert.deepEqual([...result.flipped].sort(), [0, 1, 5]);
+  assert.equal(result.chained, 1);
 });
 
 test('normalizeRules enforces the FF8 rule dependencies', () => {
