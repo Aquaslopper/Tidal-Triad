@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { sound } from '../game/sound';
 import { userMusic } from '../game/music';
+import { reportStartupPhase, startupTimingEnabled } from '../game/startup';
 import GameBackground from './GameBackground';
 
 interface Props {
@@ -22,6 +23,20 @@ export default function StartScreen({ onNav, onReset, stats }: Props) {
   const [hover, setHover] = useState(0);
   const [muted, setMuted] = useState(sound.muted);
   const [ambientOn, setAmbientOn] = useState(sound.ambientPlaying);
+  const [timingEnabled] = useState(startupTimingEnabled);
+  const imageReported = useRef(false);
+
+  useEffect(() => {
+    if (!timingEnabled) return;
+    const frame = requestAnimationFrame(() => reportStartupPhase('title-rendered'));
+    return () => cancelAnimationFrame(frame);
+  }, [timingEnabled]);
+
+  const handleTitleImageLoad = useCallback(() => {
+    if (imageReported.current) return;
+    imageReported.current = true;
+    reportStartupPhase('title-background-loaded');
+  }, []);
 
   const toggleSound = () => {
     const isMuted = sound.toggleMute();
@@ -42,7 +57,12 @@ export default function StartScreen({ onNav, onReset, stats }: Props) {
   return (
     <div className="ps2-screen start-screen fade-in">
       <div className="relative min-h-full">
-        <GameBackground theme="beach" image="./img/bg-title.jpg" showPyreflies />
+        <GameBackground
+          theme="beach"
+          image="./img/bg-title.jpg"
+          showPyreflies
+          onImageLoad={timingEnabled ? handleTitleImageLoad : undefined}
+        />
 
         <div className="relative z-20 min-h-[100dvh] flex flex-col items-center justify-between p-4 sm:p-6">
         <div className="w-full max-w-xl flex justify-between items-center text-xs text-amber-200">

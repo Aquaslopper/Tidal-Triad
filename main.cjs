@@ -7,9 +7,17 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { isImageRequest, resolveAssetsRoot, resolveRequestFile } = require('./asset-paths.cjs');
+const { createStartupTimer } = require('./startup-timing.cjs');
 
 const MAX_MUSIC_BYTES = 25 * 1024 * 1024;
 const MUSIC_EXTENSIONS = ['mp3', 'ogg', 'wav', 'm4a', 'aac', 'flac', 'opus', 'webm'];
+
+// Test-only cold-start timing. Disabled unless TIDAL_STARTUP_TIMING=1, so
+// normal runs never write timing data or change window options.
+const startupTimer = createStartupTimer({
+  enabled: process.env.TIDAL_STARTUP_TIMING === '1',
+  file: process.env.TIDAL_STARTUP_TIMING_FILE || null,
+});
 
 protocol.registerSchemesAsPrivileged([
   { scheme: 'tidal', privileges: { standard: true, secure: true, supportFetchAPI: true } },
@@ -41,6 +49,16 @@ ipcMain.handle('select-music', async (event) => {
   return { name: path.basename(filePath), data: data.toString('base64') };
 });
 
+ipcMain.on('startup-timing', (event, payload) => {
+  if (!startupTimer.enabled) return;
+  if (event.senderFrame?.url !== 'tidal://game/index.html') return;
+  const phase = payload?.phase;
+  if (phase !== 'title-rendered' && phase !== 'title-background-loaded') return;
+  startupTimer.mark(phase, {
+    rendererElapsedMs: typeof payload?.rendererTime === 'number' ? payload.rendererTime : null,
+  });
+});
+
 function createWindow() {
   const window = new BrowserWindow({
     width: 1280,
@@ -55,8 +73,14 @@ function createWindow() {
       contextIsolation: true,
       sandbox: true,
       preload: path.join(__dirname, 'preload.cjs'),
+      additionalArguments: startupTimer.enabled ? ['--tidal-startup-timing'] : [],
     },
   });
+  startupTimer.mark('window-created');
+  window.webContents.once('did-start-navigation', (_event, _url, _isInPlace, isMainFrame) => {
+    if (isMainFrame) startupTimer.mark('renderer-navigation-started');
+  });
+  window.webContents.once('did-finish-load', () => startupTimer.mark('renderer-navigation-finished'));
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   window.webContents.on('will-navigate', (event, url) => {
     if (url !== 'tidal://game/index.html') event.preventDefault();
@@ -65,6 +89,10 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+  if (startupTimer.enabled && !process.env.TIDAL_STARTUP_TIMING_FILE) {
+    startupTimer.setFile(path.join(app.getPath('userData'), 'startup-timing.jsonl'));
+  }
+  startupTimer.mark('electron-ready');
   const distRoot = path.join(__dirname, 'dist');
   // In the packaged Windows app this resolves to `<exe folder>/assets`, using
   // PORTABLE_EXECUTABLE_DIR for the portable target (the EXE itself runs from

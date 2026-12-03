@@ -201,6 +201,8 @@ tidal-triad/
     ├── rules.test.mjs          Elemental, Same Wall, Combo, original-ranks edge cases
     ├── desktop.test.mjs        Electron shell contract tests
     ├── asset-paths.test.mjs    External image folder resolution + traversal tests
+    ├── startup-timing.test.mjs  Main-process timing file tests
+    ├── startup.test.mjs      Renderer timing gate/dedupe tests
     ├── electron-smoke.cjs      In-Electron checks run by the smoke launcher
     └── run-electron-smoke.cjs  Launches the real app twice; checks persistence
 ```
@@ -635,6 +637,16 @@ The desktop app is a thin, hardened shell around the web build:
   that the request comes from the game's own page, opens the native file
   dialog with an audio-extension filter, enforces the 25 MB cap, and
   returns the file's name + base64 data to the renderer.
+- **Startup timing (test-only).** Setting `TIDAL_STARTUP_TIMING=1` before
+  launching the packaged app writes JSONL with `electron-ready`,
+  `window-created`, `renderer-navigation-started`,
+  `renderer-navigation-finished`, `title-rendered` and
+  `title-background-loaded` marks. `TIDAL_STARTUP_TIMING_FILE` chooses the
+  path; otherwise it lands in the app's user-data directory. The preload
+  bridge only exposes the timing reporter when the main process passes the
+  `--tidal-startup-timing` argument, so ordinary runs are unaffected. The
+  renderer marks the title via `src/game/startup.ts` and `StartScreen`;
+  `GameBackground` reports when its image is ready.
 - **Packaging** is configured in the `build` key of `package.json`
   (appId `com.tidaltriad.app`, product name "Tidal Triad", icon from
   `build/icon.ico`). `dist/**` is bundled except `dist/img/**`, and
@@ -679,11 +691,16 @@ with esbuild on the fly — no extra test framework to install.
   (protocol, window, IPC behavior) without launching a GUI. It also checks
   that a packaged portable run serves images from `assets/` beside the
   launcher EXE, that a missing assets folder produces an error dialog, and
-  that images stay excluded from the app bundle.
+  that images stay excluded from the app bundle. It also exercises the
+  test-only startup timing phases and the preload timing gate.
 - **`tests/asset-paths.test.mjs`** — resolution rules for the external
   image folder: unpackaged vs. portable vs. non-portable packaged runs,
   `PORTABLE_EXECUTABLE_DIR` handling, paths with spaces, and traversal
   rejection for both POSIX and Windows path semantics.
+- **`tests/startup-timing.test.mjs`** — the main-process timing file:
+  disabled runs never write, enabled runs emit ordered JSONL.
+- **`tests/startup.test.mjs`** — the renderer timing gate (browser/normal
+  runs are silent) and once-per-phase dedupe.
 - **`tests/run-electron-smoke.cjs`** — launches the real desktop app twice
   against a temporary profile and verifies the title screen, all fifteen
   images, and that saves persist between launches.

@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import Pyreflies from './Pyreflies';
 
 export type BgTheme = 'beach' | 'blitz' | 'temple' | 'moonflow';
@@ -6,13 +7,21 @@ interface Props {
   theme?: BgTheme;
   showPyreflies?: boolean;
   image?: string;
+  /** Test-only hook: called once when this background image is ready. */
+  onImageLoad?: () => void;
 }
 
-export default function GameBackground({ theme = 'beach', showPyreflies = true, image = './img/bg-beach.jpg' }: Props) {
+export default function GameBackground({ theme = 'beach', showPyreflies = true, image = './img/bg-beach.jpg', onImageLoad }: Props) {
+  const imageRef = useCallback((node: HTMLImageElement | null) => {
+    if (!node || !onImageLoad) return;
+    if (node.complete && node.naturalWidth > 0) onImageLoad();
+    else node.addEventListener('load', onImageLoad, { once: true });
+  }, [onImageLoad]);
   if (theme === 'blitz') {
     return (
       <div className="absolute inset-0 overflow-hidden pointer-events-none select-none">
         <img
+          ref={imageRef}
           src={image}
           className="pix absolute inset-0 w-full h-full object-cover"
           style={{ filter: 'saturate(1.35) brightness(1.12)' }}
@@ -29,6 +38,7 @@ export default function GameBackground({ theme = 'beach', showPyreflies = true, 
     return (
       <div className="absolute inset-0 overflow-hidden pointer-events-none select-none">
         <img
+          ref={imageRef}
           src={image}
           className="pix absolute inset-0 w-full h-full object-cover"
           style={{ filter: 'saturate(1.15) brightness(1.08)' }}
@@ -45,6 +55,7 @@ export default function GameBackground({ theme = 'beach', showPyreflies = true, 
     return (
       <div className="absolute inset-0 overflow-hidden pointer-events-none select-none">
         <img
+          ref={imageRef}
           src={image}
           className="pix absolute inset-0 w-full h-full object-cover"
           style={{ filter: 'hue-rotate(18deg) saturate(1.25) brightness(1.1)' }}
@@ -61,6 +72,7 @@ export default function GameBackground({ theme = 'beach', showPyreflies = true, 
   return (
     <div className="absolute inset-0 overflow-hidden pointer-events-none select-none">
       <img
+        ref={imageRef}
         src={image}
         className="pix absolute inset-0 w-full h-full object-cover"
         style={{ filter: 'saturate(1.25) brightness(1.08)' }}
