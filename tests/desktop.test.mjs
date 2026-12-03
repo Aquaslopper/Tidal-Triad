@@ -14,16 +14,19 @@ test('Windows build configuration produces only the portable app', async () => {
   await validateConfiguration(build, { isEnabled: false, add() {} });
   assert.deepEqual(build.win.target, ['portable']);
   assert.equal(build.nsis, undefined);
+  assert.ok(build.files.includes('preload.cjs'));
 });
 
-// Exercise the shell's setup and protocol handler without launching Electron.
-// This is not a replacement for testing a packaged app on Windows.
-test('desktop shell uses a stable origin and only serves bundled files', async () => {
+// Exercise the shell setup, music IPC handler, and protocol handler without launching Electron.
+test('desktop shell serves bundled files and exposes a native audio picker', async () => {
   let handler;
+  let musicHandler;
   let scheme;
   let opened;
   let options;
   let name;
+  let dialogOptions;
+  const owner = {};
   const electron = {
     app: {
       setName(value) { name = value; },
@@ -39,8 +42,16 @@ test('desktop shell uses a stable origin and only serves bundled files', async (
       }
       loadURL(url) { opened = url; }
       static getAllWindows() { return []; }
+      static fromWebContents() { return owner; }
     },
     Menu: { setApplicationMenu() {} },
+    dialog: {
+      async showOpenDialog(_owner, value) {
+        dialogOptions = value;
+        return { canceled: true, filePaths: [] };
+      },
+    },
+    ipcMain: { handle(_channel, fn) { musicHandler = fn; } },
     net: { fetch: (url) => url },
     protocol: {
       registerSchemesAsPrivileged(value) { scheme = value; },
@@ -49,7 +60,7 @@ test('desktop shell uses a stable origin and only serves bundled files', async (
   };
   const root = process.cwd();
   vm.runInNewContext(readFileSync(path.join(root, 'main.cjs'), 'utf8'), {
-    require: (id) => id === 'electron' ? electron : id === 'node:path' ? path : { pathToFileURL },
+    require: (id) => id === 'electron' ? electron : id === 'node:path' ? path : id === 'node:fs/promises' ? { readFile: async () => Buffer.from('') } : { pathToFileURL },
     __dirname: root,
     process,
     URL,
@@ -64,7 +75,14 @@ test('desktop shell uses a stable origin and only serves bundled files', async (
   assert.equal(opened, 'tidal://game/index.html');
   assert.equal(options.webPreferences.nodeIntegration, false);
   assert.equal(options.webPreferences.sandbox, true);
+  assert.equal(options.webPreferences.preload, path.join(root, 'preload.cjs'));
   assert.equal(handler({ url: 'tidal://game/img/c-whale.jpg' }), pathToFileURL(path.join(root, 'dist/img/c-whale.jpg')).toString());
   assert.equal(handler({ url: 'tidal://other/index.html' }).status, 404);
   assert.equal(handler({ url: 'tidal://game/%2e%2e%2fpackage.json' }).status, 404);
+
+  assert.equal(await musicHandler({ sender: {}, senderFrame: { url: 'tidal://game/index.html' } }), null);
+  // The dialog options are created in a VM context; JSON normalization removes
+  // the foreign realm prototypes before strict comparison.
+  assert.deepEqual(JSON.parse(JSON.stringify(dialogOptions.filters)), [{ name: 'Audio', extensions: ['mp3', 'ogg', 'wav', 'm4a', 'aac', 'flac', 'opus', 'webm'] }]);
+  await assert.rejects(musicHandler({ sender: {}, senderFrame: { url: 'https://example.com/' } }), /unavailable here/);
 });

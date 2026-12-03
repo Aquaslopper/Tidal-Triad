@@ -1,15 +1,43 @@
 // The desktop shell serves the bundled game from a stable local origin. This
 // keeps localStorage in the same place even when a portable build is unpacked
 // to a different temporary directory on each launch.
-const { app, BrowserWindow, Menu, net, protocol } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, net, protocol } = require('electron');
+const fs = require('node:fs/promises');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
+
+const MAX_MUSIC_BYTES = 25 * 1024 * 1024;
+const MUSIC_EXTENSIONS = ['mp3', 'ogg', 'wav', 'm4a', 'aac', 'flac', 'opus', 'webm'];
 
 protocol.registerSchemesAsPrivileged([
   { scheme: 'tidal', privileges: { standard: true, secure: true, supportFetchAPI: true } },
 ]);
 app.setName('Tidal Triad');
 if (process.platform === 'win32') app.setAppUserModelId('com.tidaltriad.app');
+
+ipcMain.handle('select-music', async (event) => {
+  const senderUrl = event.senderFrame?.url;
+  if (senderUrl !== 'tidal://game/index.html') throw new Error('Music selection is unavailable here.');
+
+  const owner = BrowserWindow.fromWebContents(event.sender);
+  if (!owner) throw new Error('Could not open the music file picker.');
+
+  const result = await dialog.showOpenDialog(owner, {
+    title: 'Choose Music',
+    properties: ['openFile'],
+    filters: [{ name: 'Audio', extensions: MUSIC_EXTENSIONS }],
+  });
+  if (result.canceled || result.filePaths.length === 0) return null;
+
+  const filePath = result.filePaths[0];
+  const extension = path.extname(filePath).slice(1).toLowerCase();
+  if (!MUSIC_EXTENSIONS.includes(extension)) throw new Error('Choose a supported audio file.');
+  const data = await fs.readFile(filePath);
+  if (data.length === 0 || data.length > MAX_MUSIC_BYTES) {
+    throw new Error('Choose a music file smaller than 25 MB.');
+  }
+  return { name: path.basename(filePath), data: data.toString('base64') };
+});
 
 function createWindow() {
   const window = new BrowserWindow({
@@ -24,6 +52,7 @@ function createWindow() {
       nodeIntegration: false,
       contextIsolation: true,
       sandbox: true,
+      preload: path.join(__dirname, 'preload.cjs'),
     },
   });
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
