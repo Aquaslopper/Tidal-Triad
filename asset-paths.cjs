@@ -5,10 +5,8 @@
 // unchanged.
 //
 // Packaged Windows builds keep images outside the app bundle, in `assets/img`
-// next to the launcher EXE. The portable launcher extracts the app to a
-// temporary directory, so `process.execPath` points at that disposable copy;
-// electron-builder's launcher sets PORTABLE_EXECUTABLE_DIR to the folder the
-// player actually put the EXE in, which is the reliable anchor for assets.
+// next to the EXE. The app runs directly from an unpacked directory, so
+// `process.execPath` points at the EXE and the assets folder is beside it.
 const path = require('node:path');
 
 const IMAGE_PATH = '/img';
@@ -24,10 +22,7 @@ function isImageRequest(pathname) {
  */
 function resolveAssetsRoot({ isPackaged, execPath, env = {}, pathApi = path }) {
   if (!isPackaged) return null;
-  const portableDir =
-    typeof env.PORTABLE_EXECUTABLE_DIR === 'string' ? env.PORTABLE_EXECUTABLE_DIR.trim() : '';
-  const exeDir = portableDir || pathApi.dirname(execPath);
-  return pathApi.join(exeDir, 'assets');
+  return pathApi.join(pathApi.dirname(execPath), 'assets');
 }
 
 /**

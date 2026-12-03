@@ -12,37 +12,27 @@ test('unpackaged desktop keeps serving images from the Vite build', () => {
     resolveAssetsRoot({
       isPackaged: false,
       execPath: '/opt/Tidal Triad/tidal-triad',
-      env: { PORTABLE_EXECUTABLE_DIR: '/should/be/ignored' },
+      env: {},
     }),
     null,
   );
 });
 
-test('portable Windows build anchors assets to the launcher EXE folder, not the temp extraction', () => {
+test('packaged Windows build anchors assets beside the EXE', () => {
   const root = resolveAssetsRoot({
     isPackaged: true,
-    execPath: 'C:\\Users\\player\\AppData\\Local\\Temp\\tmp-123\\Tidal Triad.exe',
-    env: { PORTABLE_EXECUTABLE_DIR: 'C:\\Games\\Tidal Triad' },
+    execPath: 'C:\\Games\\Tidal Triad\\Tidal Triad.exe',
+    env: {},
     pathApi: path.win32,
   });
   assert.equal(root, 'C:\\Games\\Tidal Triad\\assets');
 });
 
-test('packaged non-portable builds fall back to the executable directory', () => {
+test('packaged POSIX builds anchor assets beside the executable', () => {
   const root = resolveAssetsRoot({
     isPackaged: true,
-    execPath: '/opt/Tidal Triad/Tidal-Triad',
+    execPath: '/opt/Tidal Triad/tidal-triad',
     env: {},
-    pathApi: path.posix,
-  });
-  assert.equal(root, '/opt/Tidal Triad/assets');
-});
-
-test('a blank portable directory falls back to the executable directory', () => {
-  const root = resolveAssetsRoot({
-    isPackaged: true,
-    execPath: '/opt/Tidal Triad/Tidal-Triad',
-    env: { PORTABLE_EXECUTABLE_DIR: '   ' },
     pathApi: path.posix,
   });
   assert.equal(root, '/opt/Tidal Triad/assets');

@@ -31,18 +31,20 @@ npm test
 npm run dist
 ```
 
-The build produces a self-contained distribution folder:
+The build produces an unpacked distribution folder:
 
 ```text
 release/Tidal-Triad-1.0.0/
-├── Tidal-Triad.exe          Portable launcher (Chromium + game code)
+├── Tidal Triad.exe          Unpacked Electron app (no extraction on launch)
+├── resources/               Electron app bundle
+├── ...                      (other Electron runtime files)
 └── assets/
     └── img/                 The 15 images the game loads at runtime
 ```
 
 Zip the whole `Tidal-Triad-1.0.0` folder for distribution. Players do not need Node, a browser, a server, WebView2, or an installer.
 
-**The images are intentionally not bundled inside the EXE.** The packaged app reads them from `assets/img` beside `Tidal-Triad.exe`. Keep that folder next to the executable; moving the EXE on its own leaves the game without artwork. The portable launcher extracts the app to a temporary directory, so the shell locates the real EXE folder through electron-builder's `PORTABLE_EXECUTABLE_DIR` (with the executable directory as a fallback for non-portable builds). Paths containing spaces are supported. If the assets folder is missing, the app shows a clear error dialog instead of silently rendering a broken title screen.
+**The images are intentionally not bundled inside the app.** The packaged app reads them from `assets/img` beside `Tidal Triad.exe`. Keep that folder next to the executable; moving the EXE on its own leaves the game without artwork. Paths containing spaces are supported. If the assets folder is missing, the app shows a clear error dialog instead of silently rendering a broken title screen.
 
 The browser and local development builds are unchanged: Vite still serves/copies `public/img` to `dist/img`, and the renderer keeps its existing `./img/...` references.
 
@@ -52,9 +54,9 @@ GitHub Actions runs the tests, an Electron smoke test, and the Windows build, th
 
 ## Windows verification checklist
 
-Before distribution, test the portable build on a clean Windows machine:
+Before distribution, test the unpacked build on a clean Windows machine:
 
-- Copy the whole `Tidal-Triad-1.0.0` folder to a path containing spaces and launch `Tidal-Triad.exe`; check the window, taskbar/Explorer icons, and all fifteen images.
+- Copy the whole `Tidal-Triad-1.0.0` folder to a path containing spaces and launch `Tidal Triad.exe`; check the window, taskbar/Explorer icons, and all fifteen images.
 - Temporarily rename `assets` and relaunch: an error dialog should name the expected folder. Restore it afterwards.
 - Try menu sounds, surf and sound toggles, the master volume, fullscreen, and a full Nalu match with drag, click, and keyboard input.
 - Export a backup and load it again; verify invalid files and cancelled imports do not replace progress.
