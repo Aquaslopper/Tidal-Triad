@@ -9,9 +9,10 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test tests/game.test.mjs tests/rules.test.mjs tests/desktop.test.mjs",
-    "dist": "npm run build && electron-builder --win",
-    "dist:portable": "npm run build && electron-builder --win portable",
+    "test": "node --test tests/game.test.mjs tests/rules.test.mjs tests/desktop.test.mjs tests/asset-paths.test.mjs",
+    "dist": "npm run build && electron-builder --win && npm run stage:windows",
+    "dist:portable": "npm run build && electron-builder --win portable && npm run stage:windows",
+    "stage:windows": "node scripts/stage-windows-release.cjs",
     "desktop": "npm run build && electron .",
     "smoke:desktop": "npm run build && node tests/run-electron-smoke.cjs"
   },
@@ -39,12 +40,14 @@
     "productName": "Tidal Triad",
     "files": [
       "dist/**",
+      "!dist/img/**",
       "package.json",
       "main.cjs",
-      "preload.cjs"
+      "preload.cjs",
+      "asset-paths.cjs"
     ],
     "directories": {
-      "output": "release"
+      "output": "release/portable"
     },
     "win": {
       "target": [
