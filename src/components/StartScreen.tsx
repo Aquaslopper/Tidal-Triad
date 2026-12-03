@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { sound } from '../game/sound';
+import { userMusic } from '../game/music';
 import GameBackground from './GameBackground';
 
 interface Props {
@@ -24,6 +25,7 @@ export default function StartScreen({ onNav, onReset, stats }: Props) {
 
   const toggleSound = () => {
     const isMuted = sound.toggleMute();
+    userMusic.setMuted(isMuted);
     setMuted(isMuted);
   };
 
@@ -43,7 +45,6 @@ export default function StartScreen({ onNav, onReset, stats }: Props) {
         <GameBackground theme="beach" image="./img/bg-title.jpg" showPyreflies />
 
         <div className="relative z-20 min-h-[100dvh] flex flex-col items-center justify-between p-4 sm:p-6">
-        {/* Top Sound & Quick Settings bar */}
         <div className="w-full max-w-xl flex justify-between items-center text-xs text-amber-200">
           <div className="flex items-center gap-2">
             <button
@@ -71,7 +72,6 @@ export default function StartScreen({ onNav, onReset, stats }: Props) {
           </div>
         </div>
 
-        {/* Center Title Logo */}
         <div className="text-center my-auto">
           <div className="ps2-title text-amber-200 text-base sm:text-lg tracking-[0.35em] uppercase font-semibold">
             Archipelago of Spira
@@ -80,11 +80,10 @@ export default function StartScreen({ onNav, onReset, stats }: Props) {
             TIDAL <span className="text-amber-300">TRIAD</span>
           </h1>
           <div className="text-cyan-100 txt-shadow mt-2 text-sm sm:text-base italic font-serif">
-            A PS2-Era Beach Card Pilgrimage · Same, Plus & Combo Rules
+            A PS2-Era Beach Card Pilgrimage · Same, Plus &amp; Combo Rules
           </div>
         </div>
 
-        {/* Menu Window */}
         <div className="win p-4 sm:p-5 w-full max-w-lg border-4 border-amber-300 shadow-2xl">
           <div className="space-y-1">
             {ITEMS.map((it, i) => (
@@ -96,6 +95,7 @@ export default function StartScreen({ onNav, onReset, stats }: Props) {
                 }}
                 onClick={() => {
                   sound.select();
+                  void userMusic.play().catch(() => { /* User can start music from Options if playback was blocked. */ });
                   onNav(it.key);
                 }}
                 className={`w-full flex items-center gap-3 px-3 py-2 text-left rounded transition-all ${
@@ -116,7 +116,6 @@ export default function StartScreen({ onNav, onReset, stats }: Props) {
           </div>
         </div>
 
-        {/* Bottom Save & Stats Bar */}
         <div className="win-sand px-4 py-2 text-xs sm:text-sm flex flex-wrap gap-4 sm:gap-8 items-center justify-center rounded-lg shadow-md mt-3">
           <span>Wins: <b className="text-emerald-800 text-base">{stats.wins}</b></span>
           <span>Losses: <b className="text-rose-800 text-base">{stats.losses}</b></span>
