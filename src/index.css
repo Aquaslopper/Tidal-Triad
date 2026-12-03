@@ -161,6 +161,10 @@ body {
   border: 2px solid rgba(255, 255, 255, 0.55);
   box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.35);
 }
+.cell-open {
+  background: rgba(255, 240, 180, 0.4);
+  box-shadow: 0 0 0 2px #fcd34d, inset 0 0 12px rgba(0, 0, 0, 0.3);
+}
 .cell-open:hover { background: rgba(255, 240, 180, 0.45); cursor: pointer; }
 
 /* Card sizes follow the window height, so the board stays large but clear of the HUD. */
@@ -169,6 +173,8 @@ body {
   --board-card-w: 168px;
   --hand-card-w: 112px;
 }
+/* Combo demo overlay: fixed board size independent of the match arena. */
+.demo-board { --board-card-w: clamp(80px, 20vw, 128px); }
 .game-hand-card { width: var(--hand-card-w); aspect-ratio: 3 / 4; flex: none; }
 .game-hand-card + .game-hand-card { margin-top: -12px; }
 .game-hand-card:hover, .game-hand-card:focus-within { position: relative; z-index: 2; }
@@ -223,6 +229,21 @@ body {
   transform: scale(1.045);
   background: rgba(255, 244, 190, 0.68);
   box-shadow: 0 0 0 3px #fff, 0 0 24px rgba(255, 210, 80, 0.9), inset 0 0 14px rgba(120, 70, 0, 0.25);
+}
+/* Placement preview highlights — declared after .cell/.cell-drop-* so these
+   non-layered rules win the cascade for background/box-shadow on the cell. */
+.cell-preview-flip {
+  background: rgba(253, 230, 138, 0.5);
+  box-shadow: 0 0 0 3px #fbbf24, 0 0 14px rgba(251, 191, 36, 0.6), inset 0 0 12px rgba(0, 0, 0, 0.22);
+}
+.cell-preview-chain {
+  background: rgba(240, 171, 252, 0.45);
+  box-shadow: 0 0 0 3px #e879f9, 0 0 20px rgba(217, 70, 239, 0.85), inset 0 0 12px rgba(0, 0, 0, 0.18);
+  animation: cell-preview-pulse 0.8s ease-in-out infinite alternate;
+}
+@keyframes cell-preview-pulse {
+  from { filter: brightness(1); }
+  to { filter: brightness(1.35); }
 }
 .card-placed { animation: card-place 0.38s cubic-bezier(0.2, 1.35, 0.4, 1); transform-origin: center; }
 @keyframes card-place {

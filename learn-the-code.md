@@ -46,7 +46,17 @@ right, bottom, left; 1–9, plus "A" for 10). When your card touches an enemy
 card, the higher touching number flips the enemy card to your color. Some
 rivals also enable the **SAME** rule (two exactly matching sides flip both
 neighbors) and the **PLUS** rule (two equal number-sums flip both neighbors);
-cards flipped by those rules can chain-flip weaker neighbors as a **Combo**.
+cards flipped by those rules can chain-flip weaker neighbors as a **Combo** —
+an independent rule flag that only does something when SAME or PLUS is on,
+just like in FF8. A separate **Chain Attack** rule (FF15-style, on by
+default in Free Game) additionally chains *basic* captures: every card you
+flip keeps attacking weaker neighbors with its own number. In Free Game, a
+**match settings window** opens after the five cards are picked so you can
+toggle SAME, PLUS, COMBO, CHAIN ATTACK, SAME WALL and ELEMENTAL yourself
+before the match starts. Because FF8-style chains are rare in random
+matches, the settings window also has a **Combo demo**: a scripted board
+where one placement always produces a SAME capture plus a three-card chain
+(`src/game/demo.ts`, verified by the test suite).
 When the grid is full, whoever controls more cards (board cards plus the one
 left in hand) wins.
 
@@ -153,6 +163,7 @@ tidal-triad/
 │   ├── game/                   ← pure game logic (no React imports)
 │   │   ├── types.ts            Shared types: cards, rivals, board, rules
 │   │   ├── cards.ts            Card catalog, rival definitions, starter deck
+│   │   ├── demo.ts             Scripted combo-demo board (guaranteed chain)
 │   │   ├── logic.ts            Placement + flip resolution
 │   │   ├── ai.ts               Four AI personalities
 │   │   ├── exploration.ts      Seven shore-find stops
@@ -166,6 +177,8 @@ tidal-triad/
 │       ├── OptionsScreen.tsx   Settings, music management, save handling
 │       ├── MapScreen.tsx       Island map: Rivals tab + Explore tab
 │       ├── DeckPicker.tsx      Choose exactly 5 cards for a match
+│       ├── MatchSettings.tsx   Free Game rule window (Same/Plus/Combo/…)
+│       ├── ComboDemo.tsx       Scripted one-placement chain-flip demo
 │       ├── GameBoard.tsx       The 3×3 match itself (largest component)
 │       ├── Card.tsx            Card face rendering (all sizes/contexts)
 │       ├── Collection.tsx      Card binder / archive browser
@@ -175,7 +188,7 @@ tidal-triad/
 │       └── Pyreflies.tsx       Canvas drifting-light particle layer
 └── tests/
     ├── game.test.mjs           Rules, save migration, rewards, coverage tests
-    ├── rules.test.mjs          Elemental, Same Wall, and original-ranks edge cases
+    ├── rules.test.mjs          Elemental, Same Wall, Combo, original-ranks edge cases
     ├── desktop.test.mjs        Electron shell contract tests
     └── run-electron-smoke.cjs  Launches the real app twice; checks persistence
 ```
@@ -211,12 +224,16 @@ tidal-triad/
 This is the heart of the game. The main export is a pure function:
 
 - **Input:** current board, cell index to fill, the card being placed, whose
-  card it is, and the active ruleset (`{ same, plus }` booleans, plus optional
-  `elemental` and `sameWall`).
+  card it is, and the active ruleset (`{ same, plus, combo, chainAttack }`
+  booleans, plus optional `elemental` and `sameWall`). Run rulesets through
+  `normalizeRules` to enforce the FF8 dependencies (Combo needs Same or
+  Plus; Same Wall needs Same) before handing them to the engine; Chain
+  Attack has no prerequisites.
 - **Validation:** placing into an occupied or out-of-range cell throws an
   error. Callers are expected to only offer legal cells.
 - **Output:** a brand-new board array (the input board is never mutated),
-  the list of flipped cell indexes, and which special rule fired
+  the list of flipped cell indexes, how many of those flips came purely from
+  Combo chain reactions (`chained`), and which special rule fired
   (`'same'`, `'plus'`, `'same + plus'` or `null`) so the UI can show the
   right banner and play the right sound.
 
@@ -230,9 +247,12 @@ Resolution order inside the function:
 3. **PLUS seeds** (if enabled) — compute the sum of your number + each
    neighbor's touching number; any sum value that occurs two or more times
    flips the matching enemy neighbors.
-4. **Combo chaining** — every card flipped by SAME/PLUS then applies basic
-   flips to *its* neighbors, which can chain further. This is what makes
-   big swing turns possible.
+4. **Chain reactions** — the engine collects chain seeds: cards captured by
+   SAME/PLUS seed Combo chains (when `combo` is on), and basic captures seed
+   Chain Attack chains (when `chainAttack` is on). Each chained card applies
+   basic flips to *its* neighbors using its own numbers, which can chain
+   further. This is what makes big swing turns possible, and `chained`
+   counts the flips that came purely from these reactions.
 
 **Elemental & Same Wall (optional).** When `elemental` is on, a card on a
 matching element tile gets +1 to all ranks and a non-matching card gets −1
@@ -250,6 +270,13 @@ Helper functions in the same file:
   counting, and it is why a 5–4 board can still be a 5–5 draw.
 - `emptyCells(board)` — indexes of unfilled cells (used by the AI and UI).
 - `rankLabel(n)` — renders 10 as `"A"`, everything else as the digit.
+- `normalizeRules(rules)` — coerces a ruleset to be self-consistent:
+  `combo` is forced off unless `same` or `plus` is on, `sameWall` is forced
+  off unless `same` is on. The match settings window runs every toggle
+  through it, and `App` normalizes the chosen Free Game rules once more.
+- `describeRules(rules, separator)` — human-readable summary such as
+  `Basic + SAME + CHAIN ATTACK`, shared by the match HUD, the map dialog, and
+  the settings window so all three can never disagree.
 
 Board representation: a plain array of 9 slots, row-major
 (`0 1 2 / 3 4 5 / 6 7 8`). Each slot is either `null` (empty) or a
@@ -453,7 +480,17 @@ match (via `recordMatch`), claiming a shore find, opening the story log
 - **`DeckPicker`** — choose exactly 5 cards from the collection. Clicking
   toggles selection; the ribbon at the top shows the current hand; "Auto
   Best 5" sorts by level then total ranks and picks the top five. The Play
-  button stays disabled until five are chosen.
+  button stays disabled until five are chosen. In Free Game, "Ready to
+  Play" instead opens the **match settings window** (`MatchSettings`) as a
+  modal on top of the picker: toggle SAME, PLUS, COMBO, CHAIN ATTACK, SAME
+  WALL and ELEMENTAL, watch the "Active rules" summary update live, then
+  start the match with those rules. "Back to Deck" (or Escape) closes the window and
+  keeps the picked hand; the chosen rules are remembered for the next Free
+  Game in the same session. "▶ Combo Demo" opens `ComboDemo`, a scripted
+  overlay where tapping the glowing center space always triggers a
+  SAME capture plus a three-card chain, with the COMBO banner and fanfare.
+  Stake matches and the tutorial skip the settings window and use their
+  fixed rule sets.
 - **`GameBoard`** — the match itself (the largest component):
   - Score HUD (your count vs rival count, turn indicator, location, active
     rules, Quit button).
@@ -466,9 +503,14 @@ match (via `recordMatch`), claiming a shore find, opening the story log
     select then click a cell, and full keyboard control (cards and empty
     cells are focusable buttons operable with Enter/Space).
   - A card inspector preview on very wide screens; hover/focus previews the
-    card being considered.
-  - Placement animation (pop-in), flip animation, SAME/PLUS banners, rival
-    dialogue lines reacting to big plays, and the end-of-match overlay:
+    card being considered. With a card selected, hovering or dragging over an
+    empty space previews the flip result: amber rings mark enemy cards that
+    would flip, and a purple ring with a ⚡ badge marks cards that would flip
+    *only* through a Combo chain reaction.
+  - Placement animation (pop-in), flip animation, SAME/PLUS banners — plus a
+    dedicated `COMBO!` / `CHAIN ATTACK!` banner, fanfare, and dialogue line
+    whenever a chain reaction fires — rival dialogue lines reacting to big
+    plays, and the end-of-match overlay:
     on a stake/tutorial win you pick one of the rival's five *dealt* cards;
     on a stake loss you see which card is taken; free games never move cards.
   - Timers are tracked and cleaned up on unmount so leaving mid-match never

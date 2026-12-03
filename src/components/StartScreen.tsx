@@ -11,7 +11,7 @@ interface Props {
 
 const ITEMS: { key: 'map' | 'free' | 'tutorial' | 'collection' | 'story' | 'options'; label: string; desc: string }[] = [
   { key: 'map', label: 'Island Map', desc: 'Journey across Spira and challenge legendary rivals' },
-  { key: 'free', label: 'Free Game', desc: 'Casual beach match with your chosen 5 cards' },
+  { key: 'free', label: 'Free Game', desc: 'Casual beach match with your chosen 5 cards & custom rules' },
   { key: 'collection', label: 'Card Binder', desc: 'Archive all 60 cards, even those lost in a match' },
   { key: 'story', label: 'Pilgrimage Chronicles', desc: 'Slice-of-life tales & memories from the journey' },
   { key: 'tutorial', label: 'How to Play', desc: 'Rules, SAME / PLUS combos, and practice match' },

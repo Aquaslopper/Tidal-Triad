@@ -11,7 +11,8 @@ const compiled = await build({
       export { normalizeSave, loadSave, persist, resetSave, claimFind, recordMatch, serializeBackup, parseBackup } from './src/game/store.ts';
       export { normalizeVolume, loadVolume, saveVolume } from './src/game/settings.ts';
       export { sound } from './src/game/sound.ts';
-      export { placeCard, countOwned, effectiveRank, DEFAULT_ELEMENTAL_BOARD } from './src/game/logic.ts';
+      export { placeCard, countOwned, effectiveRank, normalizeRules, describeRules, DEFAULT_ELEMENTAL_BOARD } from './src/game/logic.ts';
+      export { comboDemoScenario, COMBO_DEMO_RULES } from './src/game/demo.ts';
       export { chooseMove } from './src/game/ai.ts';
       export { MATCH_BACKGROUNDS, pickMatchBackground } from './src/game/backgrounds.ts';
     `,
@@ -27,7 +28,7 @@ const compiled = await build({
 const game = await import(`data:text/javascript;base64,${Buffer.from(compiled.outputFiles[0].text).toString('base64')}`);
 const { CARDS, CARD_MAP, OPPONENTS, STARTER_DECK, SHORE_FINDS, canExplore,
   normalizeSave, loadSave, persist, resetSave, claimFind, recordMatch,
-  placeCard, countOwned, chooseMove } = game;
+  placeCard, countOwned, chooseMove, normalizeRules, describeRules } = game;
 
 test('match backgrounds are distinct, available, and all selectable', () => {
   const { MATCH_BACKGROUNDS, pickMatchBackground } = game;
@@ -73,15 +74,118 @@ test('basic flips require a strictly higher adjacent number', () => {
   assert.throws(() => placeCard(placed.board, 4, makeCard('invalid', [1, 1, 1, 1]), 'player', { same: false, plus: false }));
 });
 
-test('Same flips matching neighbors and chains a Combo into another enemy', () => {
+const comboBoard = () => {
   const b = blankBoard();
   b[1] = { owner: 'enemy', card: makeCard('top', [1, 1, 5, 7]) };
-  b[5] = { owner: 'enemy', card: makeCard('right', [1, 1, 1, 1]) };
+  b[5] = { owner: 'enemy', card: makeCard('right', [1, 1, 4, 1]) };
   b[0] = { owner: 'enemy', card: makeCard('chain', [1, 2, 1, 1]) };
+  b[8] = { owner: 'enemy', card: makeCard('chain2', [3, 1, 1, 1]) };
+  return b;
+};
+
+test('Same flips matching neighbors and chains a Combo into weaker enemies', () => {
+  const b = comboBoard();
+  const result = placeCard(b, 4, makeCard('same', [5, 1, 1, 1]), 'player', { same: true, plus: false, combo: true });
+  assert.equal(result.special, 'same');
+  // Seeds 1 and 5 flip via SAME; the chain then rolls into 0 (7 > 2) and 8 (4 > 3).
+  assert.deepEqual([...result.flipped].sort(), [0, 1, 5, 8]);
+  assert.equal(result.chained, 2);
+  assert.equal(result.board[0].owner, 'player');
+  assert.equal(result.board[8].owner, 'player');
+});
+
+test('Same without the Combo rule flips matches but never chains', () => {
+  const b = comboBoard();
   const result = placeCard(b, 4, makeCard('same', [5, 1, 1, 1]), 'player', { same: true, plus: false });
   assert.equal(result.special, 'same');
+  assert.deepEqual([...result.flipped].sort(), [1, 5]);
+  assert.equal(result.chained, 0);
+  assert.equal(result.board[0].owner, 'enemy');
+  assert.equal(result.board[8].owner, 'enemy');
+});
+
+test('Combo never chains from a basic capture, even when enabled', () => {
+  const b = comboBoard();
+  // Place a card that basic-captures the top enemy (6 > 5) with Same/Plus off.
+  const result = placeCard(b, 4, makeCard('big', [6, 1, 1, 1]), 'player', { same: false, plus: false, combo: true });
+  assert.equal(result.special, null);
+  assert.deepEqual(result.flipped, [1]);
+  assert.equal(result.chained, 0);
+  assert.equal(result.board[0].owner, 'enemy');
+});
+
+test('Chain Attack chains basic captures without any Same/Plus', () => {
+  const b = blankBoard();
+  b[1] = { owner: 'enemy', card: makeCard('mid', [1, 1, 5, 7]) };
+  b[0] = { owner: 'enemy', card: makeCard('behind', [1, 2, 1, 1]) };
+  // Placed top 6 > 5 captures mid; mid's left 7 then captures behind's right 2.
+  const chained = placeCard(b, 4, makeCard('placed', [6, 1, 1, 1]), 'player', { same: false, plus: false, chainAttack: true });
+  assert.equal(chained.special, null);
+  assert.deepEqual([...chained.flipped].sort(), [0, 1]);
+  assert.equal(chained.chained, 1);
+  // Classic FF8 rules: without the flag, the card behind simply stays.
+  const plain = placeCard(b, 4, makeCard('placed', [6, 1, 1, 1]), 'player', { same: false, plus: false });
+  assert.deepEqual(plain.flipped, [1]);
+  assert.equal(plain.chained, 0);
+  assert.equal(plain.board[0].owner, 'enemy');
+});
+
+test('Chain Attack keeps rolling through multiple cards in one sweep', () => {
+  const b = blankBoard();
+  b[1] = { owner: 'enemy', card: makeCard('mid', [1, 1, 5, 7]) };
+  b[0] = { owner: 'enemy', card: makeCard('link', [1, 2, 6, 1]) };
+  b[3] = { owner: 'enemy', card: makeCard('end', [5, 1, 1, 1]) };
+  // 6 > 5 captures mid; mid's 7 captures link's 2; link's bottom 6 captures end's 5.
+  const res = placeCard(b, 4, makeCard('placed', [6, 1, 1, 1]), 'player', { same: false, plus: false, chainAttack: true });
+  assert.deepEqual([...res.flipped].sort(), [0, 1, 3]);
+  assert.equal(res.chained, 2);
+});
+
+test('chained counts only cards captured purely by the chain reaction', () => {
+  const b = blankBoard();
+  // Plus seeds: top sum 5+4=9, right sum 5+4=9. Cells 1 and 5 are also basic
+  // captures (5 > 4), so only cell 0 — taken solely by the chain (3 > 2) — counts.
+  b[1] = { owner: 'enemy', card: makeCard('top', [1, 1, 4, 3]) };
+  b[5] = { owner: 'enemy', card: makeCard('right', [1, 1, 1, 4]) };
+  b[0] = { owner: 'enemy', card: makeCard('chain', [1, 2, 1, 1]) };
+  const result = placeCard(b, 4, makeCard('p', [5, 5, 1, 1]), 'player', { same: false, plus: true, combo: true });
+  assert.equal(result.special, 'plus');
   assert.deepEqual([...result.flipped].sort(), [0, 1, 5]);
-  assert.equal(result.board[0].owner, 'player');
+  assert.equal(result.chained, 1);
+});
+
+test('the combo demo scenario guarantees a SAME capture with a three-card chain', () => {
+  const { comboDemoScenario, COMBO_DEMO_RULES } = game;
+  const demo = comboDemoScenario();
+  const result = placeCard(demo.board, demo.targetCell, demo.card, 'player', COMBO_DEMO_RULES);
+  assert.equal(result.special, 'same');
+  // Seeds 1 and 5 (SAME), then the chain sweeps 0 (7>3), 8 (4>2) and 3 (4>2).
+  assert.deepEqual([...result.flipped].sort(), [0, 1, 3, 5, 8]);
+  assert.equal(result.chained, 3);
+});
+
+test('normalizeRules enforces the FF8 rule dependencies', () => {
+  // Combo and Same Wall fall back to off when their prerequisite is missing.
+  assert.deepEqual(normalizeRules({ same: false, plus: false, combo: true, sameWall: true, elemental: true }),
+    { same: false, plus: false, combo: false, sameWall: false, elemental: true });
+  // Combo survives with Plus alone; Same Wall survives with Same.
+  assert.equal(normalizeRules({ same: false, plus: true, combo: true }).combo, true);
+  assert.equal(normalizeRules({ same: true, plus: false, sameWall: true }).sameWall, true);
+  // Turning Same off drops Same Wall and, with Plus off too, Combo.
+  assert.deepEqual(normalizeRules({ same: false, plus: false, combo: true, sameWall: true }),
+    { same: false, plus: false, combo: false, sameWall: false });
+  // A valid ruleset passes through unchanged.
+  const full = { same: true, plus: true, combo: true, elemental: false, sameWall: true };
+  assert.deepEqual(normalizeRules(full), full);
+});
+
+test('describeRules lists only the active rules', () => {
+  assert.equal(describeRules({ same: false, plus: false }), 'Basic');
+  assert.equal(describeRules({ same: false, plus: false, chainAttack: true }), 'Basic + CHAIN ATTACK');
+  assert.equal(describeRules({ same: true, plus: false, combo: true, sameWall: true }), 'Basic + SAME + COMBO + SAME WALL');
+  assert.equal(describeRules({ same: true, plus: true, combo: true, elemental: true }, ' · '), 'Basic · SAME · PLUS · COMBO · ELEMENTAL');
+  // A stray combo flag without Same/Plus must not be advertised.
+  assert.equal(describeRules({ same: false, plus: false, combo: true }), 'Basic');
 });
 
 test('Plus flips on equal sums without requiring a higher face', () => {

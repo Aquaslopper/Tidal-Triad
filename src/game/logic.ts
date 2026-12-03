@@ -22,6 +22,8 @@ export const DEFAULT_ELEMENTAL_BOARD: ElementalBoard = {
 export interface PlaceResult {
   board: Board;
   flipped: number[];
+  /** Cards captured purely by a Combo chain reaction (not by placement or seeds). */
+  chained: number;
   special: 'same' | 'plus' | 'same + plus' | null;
 }
 
@@ -92,33 +94,76 @@ export function placeCard(
     });
   }
 
-  // Basic capture is strict >; ties never flip. Same/Plus combo seeds are applied afterward.
+  // Basic capture is strict >; ties never flip.
+  const basicFlips = new Set<number>();
   DIRS[idx].forEach(([n, mine, theirs]) => {
-    if (b[n] && b[n]!.owner !== owner && rank(card, mine, idx) > rank(b[n]!.card, theirs, n)) flipped.add(n);
+    if (b[n] && b[n]!.owner !== owner && rank(card, mine, idx) > rank(b[n]!.card, theirs, n)) basicFlips.add(n);
   });
-  const queue = [...new Set(comboSeeds)];
-  queue.forEach((n) => flipped.add(n));
-  while (queue.length) {
-    const current = queue.shift()!;
-    const source = b[current]!.card;
-    DIRS[current].forEach(([n, mine, theirs]) => {
-      if (b[n] && b[n]!.owner !== owner && !flipped.has(n) && rank(source, mine, current) > rank(b[n]!.card, theirs, n)) {
-        flipped.add(n);
-        queue.push(n);
-      }
-    });
+  basicFlips.forEach((n) => flipped.add(n));
+  // Same/Plus captures always flip their matches.
+  const seeds = [...new Set(comboSeeds)];
+  seeds.forEach((n) => flipped.add(n));
+  // Chain sources: FF8's Combo chains Same/Plus captures; the FF15-style Chain
+  // Attack rule additionally chains basic captures. Every chained card attacks
+  // its neighbors with its own value, so the sweep can keep rolling.
+  const chainSources = new Set<number>();
+  if (rules.combo) seeds.forEach((n) => chainSources.add(n));
+  if (rules.chainAttack) basicFlips.forEach((n) => chainSources.add(n));
+  const chainFlips = new Set<number>();
+  if (chainSources.size) {
+    const queue = [...chainSources];
+    while (queue.length) {
+      const current = queue.shift()!;
+      const source = b[current]!.card;
+      DIRS[current].forEach(([n, mine, theirs]) => {
+        if (b[n] && b[n]!.owner !== owner && !flipped.has(n) && rank(source, mine, current) > rank(b[n]!.card, theirs, n)) {
+          flipped.add(n);
+          chainFlips.add(n);
+          queue.push(n);
+        }
+      });
+    }
   }
 
   flipped.forEach((n) => { b[n] = { ...b[n]!, owner, justFlipped: true } as BoardCard; });
   return {
     board: b,
     flipped: [...flipped],
+    chained: chainFlips.size,
     special: didSame && didPlus ? 'same + plus' : didSame ? 'same' : didPlus ? 'plus' : null,
   };
 }
 
 export function countOwned(board: Board, owner: Owner, handSize: number) {
   return board.filter((c) => c?.owner === owner).length + handSize;
+}
+
+/**
+ * Enforces the FF8 rule dependencies so a ruleset is always self-consistent:
+ * Combo only chains Same/Plus captures, and Same Wall only extends Same.
+ */
+export function normalizeRules(rules: Rules): Rules {
+  const same = Boolean(rules.same);
+  const plus = Boolean(rules.plus);
+  return {
+    ...rules,
+    same,
+    plus,
+    combo: Boolean(rules.combo) && (same || plus),
+    sameWall: Boolean(rules.sameWall) && same,
+  };
+}
+
+/** Human-readable rule summary, e.g. "Basic + SAME + COMBO". */
+export function describeRules(rules: Rules, separator = ' + '): string {
+  const parts = ['Basic'];
+  if (rules.same) parts.push('SAME');
+  if (rules.plus) parts.push('PLUS');
+  if (rules.combo && (rules.same || rules.plus)) parts.push('COMBO');
+  if (rules.chainAttack) parts.push('CHAIN ATTACK');
+  if (rules.elemental) parts.push('ELEMENTAL');
+  if (rules.sameWall && rules.same) parts.push('SAME WALL');
+  return parts.join(separator);
 }
 
 export function emptyCells(board: Board) {
