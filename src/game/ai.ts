@@ -25,7 +25,7 @@ export function chooseMove(
   hand: CardDef[],
   playerHand: CardDef[],
   rules: Rules,
-  elements: ElementalBoard = {},
+  elements?: ElementalBoard,
 ): Move {
   const cells = emptyCells(board);
   const moves: Move[] = [];
