@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import type { CardDef, Opponent } from './game/types';
+import type { CardDef, Opponent, Rules } from './game/types';
 import type { ShoreFind } from './game/exploration';
+import { normalizeRules } from './game/logic';
 import { claimFind, loadSave, persist, recordMatch, resetSave, type MatchMode, type MatchResult, type Save } from './game/store';
 import { sound } from './game/sound';
 import StartScreen from './components/StartScreen';
@@ -57,6 +58,8 @@ export default function App() {
   const [matchMode, setMatchMode] = useState<MatchMode>('free');
   const [isRematch, setIsRematch] = useState(false);
   const [matchNumber, setMatchNumber] = useState(0);
+  // Rules chosen in the Free Game match settings window, kept for the session.
+  const [freeRules, setFreeRules] = useState<Rules>({ same: false, plus: false });
 
   useEffect(() => { persist(save); }, [save]);
 
@@ -125,8 +128,14 @@ export default function App() {
         <DeckPicker
           collection={save.collection}
           title={matchMode === 'tutorial' ? 'Practice Match · Choose 5' : matchMode === 'stake' ? `${isRematch ? 'Rematch' : 'Challenge'}: ${opp.name}` : 'Free Match · Choose 5'}
-          onConfirm={(d) => {
+          matchRules={matchMode === 'free' ? { opponentName: FREE_RIVAL.name, initialRules: freeRules } : undefined}
+          onConfirm={(d, rules) => {
             setDeck(d);
+            if (matchMode === 'free' && rules) {
+              const normalized = normalizeRules(rules);
+              setFreeRules(normalized);
+              setOpp({ ...FREE_RIVAL, rules: normalized });
+            }
             setMatchNumber((n) => n + 1);
             setScreen('game');
           }}

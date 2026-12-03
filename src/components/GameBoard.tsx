@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Board, CardDef, Opponent, Owner } from '../game/types';
 import { CARD_MAP } from '../game/cards';
-import { placeCard, countOwned, DEFAULT_ELEMENTAL_BOARD, type ElementalBoard } from '../game/logic';
+import { placeCard, countOwned, DEFAULT_ELEMENTAL_BOARD, describeRules, type ElementalBoard } from '../game/logic';
 import { chooseMove } from '../game/ai';
 import { sound } from '../game/sound';
 import type { MatchMode } from '../game/store';
@@ -223,8 +223,7 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
                 {turn === 'player' ? 'Your Turn' : `${opponent.name}'s Turn`}
               </span>
               <span className="text-amber-300 font-semibold">
-                Rules: Basic{opponent.rules.same && ' · SAME'}{opponent.rules.plus && ' · PLUS'}
-                {opponent.rules.elemental && ' · ELEMENTAL'}{opponent.rules.sameWall && ' · SAME WALL'}
+                Rules: {describeRules(opponent.rules, ' · ')}
               </span>
             </div>
           </div>

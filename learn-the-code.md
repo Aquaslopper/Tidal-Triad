@@ -46,7 +46,11 @@ right, bottom, left; 1–9, plus "A" for 10). When your card touches an enemy
 card, the higher touching number flips the enemy card to your color. Some
 rivals also enable the **SAME** rule (two exactly matching sides flip both
 neighbors) and the **PLUS** rule (two equal number-sums flip both neighbors);
-cards flipped by those rules can chain-flip weaker neighbors as a **Combo**.
+cards flipped by those rules can chain-flip weaker neighbors as a **Combo** —
+an independent rule flag that only does something when SAME or PLUS is on,
+just like in FF8. In Free Game, a **match settings window** opens after the
+five cards are picked so you can toggle SAME, PLUS, COMBO, SAME WALL and
+ELEMENTAL yourself before the match starts.
 When the grid is full, whoever controls more cards (board cards plus the one
 left in hand) wins.
 
@@ -166,6 +170,7 @@ tidal-triad/
 │       ├── OptionsScreen.tsx   Settings, music management, save handling
 │       ├── MapScreen.tsx       Island map: Rivals tab + Explore tab
 │       ├── DeckPicker.tsx      Choose exactly 5 cards for a match
+│       ├── MatchSettings.tsx   Free Game rule window (Same/Plus/Combo/…)
 │       ├── GameBoard.tsx       The 3×3 match itself (largest component)
 │       ├── Card.tsx            Card face rendering (all sizes/contexts)
 │       ├── Collection.tsx      Card binder / archive browser
@@ -175,7 +180,7 @@ tidal-triad/
 │       └── Pyreflies.tsx       Canvas drifting-light particle layer
 └── tests/
     ├── game.test.mjs           Rules, save migration, rewards, coverage tests
-    ├── rules.test.mjs          Elemental, Same Wall, and original-ranks edge cases
+    ├── rules.test.mjs          Elemental, Same Wall, Combo, original-ranks edge cases
     ├── desktop.test.mjs        Electron shell contract tests
     └── run-electron-smoke.cjs  Launches the real app twice; checks persistence
 ```
@@ -211,8 +216,10 @@ tidal-triad/
 This is the heart of the game. The main export is a pure function:
 
 - **Input:** current board, cell index to fill, the card being placed, whose
-  card it is, and the active ruleset (`{ same, plus }` booleans, plus optional
-  `elemental` and `sameWall`).
+  card it is, and the active ruleset (`{ same, plus, combo }` booleans, plus
+  optional `elemental` and `sameWall`). Run rulesets through `normalizeRules`
+  to enforce the FF8 dependencies (Combo needs Same or Plus; Same Wall needs
+  Same) before handing them to the engine.
 - **Validation:** placing into an occupied or out-of-range cell throws an
   error. Callers are expected to only offer legal cells.
 - **Output:** a brand-new board array (the input board is never mutated),
@@ -230,9 +237,10 @@ Resolution order inside the function:
 3. **PLUS seeds** (if enabled) — compute the sum of your number + each
    neighbor's touching number; any sum value that occurs two or more times
    flips the matching enemy neighbors.
-4. **Combo chaining** — every card flipped by SAME/PLUS then applies basic
-   flips to *its* neighbors, which can chain further. This is what makes
-   big swing turns possible.
+4. **Combo chaining** (only when the `combo` rule is on) — every card
+   flipped by SAME/PLUS then applies basic flips to *its* neighbors, which
+   can chain further. This is what makes big swing turns possible. Without
+   `combo`, SAME/PLUS still flip their matched cards, but nothing chains.
 
 **Elemental & Same Wall (optional).** When `elemental` is on, a card on a
 matching element tile gets +1 to all ranks and a non-matching card gets −1
@@ -250,6 +258,13 @@ Helper functions in the same file:
   counting, and it is why a 5–4 board can still be a 5–5 draw.
 - `emptyCells(board)` — indexes of unfilled cells (used by the AI and UI).
 - `rankLabel(n)` — renders 10 as `"A"`, everything else as the digit.
+- `normalizeRules(rules)` — coerces a ruleset to be self-consistent:
+  `combo` is forced off unless `same` or `plus` is on, `sameWall` is forced
+  off unless `same` is on. The match settings window runs every toggle
+  through it, and `App` normalizes the chosen Free Game rules once more.
+- `describeRules(rules, separator)` — human-readable summary such as
+  `Basic + SAME + COMBO`, shared by the match HUD, the map dialog, and the
+  settings window so all three can never disagree.
 
 Board representation: a plain array of 9 slots, row-major
 (`0 1 2 / 3 4 5 / 6 7 8`). Each slot is either `null` (empty) or a
@@ -453,7 +468,14 @@ match (via `recordMatch`), claiming a shore find, opening the story log
 - **`DeckPicker`** — choose exactly 5 cards from the collection. Clicking
   toggles selection; the ribbon at the top shows the current hand; "Auto
   Best 5" sorts by level then total ranks and picks the top five. The Play
-  button stays disabled until five are chosen.
+  button stays disabled until five are chosen. In Free Game, "Ready to
+  Play" instead opens the **match settings window** (`MatchSettings`) as a
+  modal on top of the picker: toggle SAME, PLUS, COMBO, SAME WALL and
+  ELEMENTAL, watch the "Active rules" summary update live, then start the
+  match with those rules. "Back to Deck" (or Escape) closes the window and
+  keeps the picked hand; the chosen rules are remembered for the next Free
+  Game in the same session. Stake matches and the tutorial skip the window
+  and use their fixed rule sets.
 - **`GameBoard`** — the match itself (the largest component):
   - Score HUD (your count vs rival count, turn indicator, location, active
     rules, Quit button).

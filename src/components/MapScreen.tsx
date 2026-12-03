@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { CARD_MAP, OPPONENTS } from '../game/cards';
 import { canExplore, SHORE_FINDS, type ShoreFind } from '../game/exploration';
+import { describeRules } from '../game/logic';
 import type { Opponent } from '../game/types';
 import { sound } from '../game/sound';
 import Pyreflies from './Pyreflies';
@@ -201,8 +202,7 @@ export default function MapScreen({ defeated, visited, collection, onChallenge, 
                 <div>
                   <span className="text-cyan-300 font-bold">Arena Rules:</span>{' '}
                   <span className="text-amber-200 font-bold">
-                    Basic{sel.rules.same && ' + SAME'}{sel.rules.plus && ' + PLUS'}
-                    {sel.rules.elemental && ' + ELEMENTAL'}{sel.rules.sameWall && ' + SAME WALL'}
+                    {describeRules(sel.rules)}
                   </span>
                 </div>
                 <div>

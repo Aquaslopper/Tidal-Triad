@@ -1,19 +1,26 @@
 import { useState } from 'react';
 import { CARD_MAP } from '../game/cards';
-import type { CardDef } from '../game/types';
+import type { CardDef, Rules } from '../game/types';
 import { sound } from '../game/sound';
 import Card from './Card';
 import GameBackground from './GameBackground';
+import MatchSettings from './MatchSettings';
 
 interface Props {
   collection: string[];
   title: string;
-  onConfirm: (deck: CardDef[]) => void;
+  /**
+   * When provided (Free Game), picking "Ready to Play" opens the match settings
+   * window on top of the deck picker instead of starting the match right away.
+   */
+  matchRules?: { opponentName: string; initialRules: Rules };
+  onConfirm: (deck: CardDef[], rules?: Rules) => void;
   onBack: () => void;
 }
 
-export default function DeckPicker({ collection, title, onConfirm, onBack }: Props) {
+export default function DeckPicker({ collection, title, matchRules, onConfirm, onBack }: Props) {
   const [picked, setPicked] = useState<number[]>([]);
+  const [showRules, setShowRules] = useState(false);
 
   const toggle = (i: number) => {
     sound.cursor();
@@ -76,6 +83,10 @@ export default function DeckPicker({ collection, title, onConfirm, onBack }: Pro
               disabled={picked.length !== 5}
               onClick={() => {
                 sound.select();
+                if (matchRules) {
+                  setShowRules(true);
+                  return;
+                }
                 onConfirm(picked.map((i) => CARD_MAP[collection[i]]));
               }}
             >
@@ -141,6 +152,16 @@ export default function DeckPicker({ collection, title, onConfirm, onBack }: Pro
           </div>
         </div>
       </div>
+
+      {/* Match settings window — Free Game only, after the five cards are picked */}
+      {showRules && matchRules && (
+        <MatchSettings
+          opponentName={matchRules.opponentName}
+          initialRules={matchRules.initialRules}
+          onClose={() => setShowRules(false)}
+          onStart={(rules) => onConfirm(picked.map((i) => CARD_MAP[collection[i]]), rules)}
+        />
+      )}
     </div>
   );
 }

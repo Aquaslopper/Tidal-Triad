@@ -234,7 +234,7 @@ test('Same flips matching neighbors and chains a Combo into another enemy', () =
   b[1] = { owner: 'enemy', card: makeCard('top', [1, 1, 5, 7]) };
   b[5] = { owner: 'enemy', card: makeCard('right', [1, 1, 1, 1]) };
   b[0] = { owner: 'enemy', card: makeCard('chain', [1, 2, 1, 1]) };
-  const result = placeCard(b, 4, makeCard('same', [5, 1, 1, 1]), 'player', { same: true, plus: false });
+  const result = placeCard(b, 4, makeCard('same', [5, 1, 1, 1]), 'player', { same: true, plus: false, combo: true });
   assert.equal(result.special, 'same');
   assert.deepEqual([...result.flipped].sort(), [0, 1, 5]);
   assert.equal(result.board[0].owner, 'player');

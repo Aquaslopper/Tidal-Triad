@@ -96,17 +96,22 @@ export function placeCard(
   DIRS[idx].forEach(([n, mine, theirs]) => {
     if (b[n] && b[n]!.owner !== owner && rank(card, mine, idx) > rank(b[n]!.card, theirs, n)) flipped.add(n);
   });
-  const queue = [...new Set(comboSeeds)];
-  queue.forEach((n) => flipped.add(n));
-  while (queue.length) {
-    const current = queue.shift()!;
-    const source = b[current]!.card;
-    DIRS[current].forEach(([n, mine, theirs]) => {
-      if (b[n] && b[n]!.owner !== owner && !flipped.has(n) && rank(source, mine, current) > rank(b[n]!.card, theirs, n)) {
-        flipped.add(n);
-        queue.push(n);
-      }
-    });
+  // Same/Plus captures always flip their matches; only the Combo rule chains them
+  // into neighboring weaker cards, exactly like FF8 where Combo needs Same or Plus.
+  const seeds = [...new Set(comboSeeds)];
+  seeds.forEach((n) => flipped.add(n));
+  if (rules.combo) {
+    const queue = [...seeds];
+    while (queue.length) {
+      const current = queue.shift()!;
+      const source = b[current]!.card;
+      DIRS[current].forEach(([n, mine, theirs]) => {
+        if (b[n] && b[n]!.owner !== owner && !flipped.has(n) && rank(source, mine, current) > rank(b[n]!.card, theirs, n)) {
+          flipped.add(n);
+          queue.push(n);
+        }
+      });
+    }
   }
 
   flipped.forEach((n) => { b[n] = { ...b[n]!, owner, justFlipped: true } as BoardCard; });
@@ -119,6 +124,33 @@ export function placeCard(
 
 export function countOwned(board: Board, owner: Owner, handSize: number) {
   return board.filter((c) => c?.owner === owner).length + handSize;
+}
+
+/**
+ * Enforces the FF8 rule dependencies so a ruleset is always self-consistent:
+ * Combo only chains Same/Plus captures, and Same Wall only extends Same.
+ */
+export function normalizeRules(rules: Rules): Rules {
+  const same = Boolean(rules.same);
+  const plus = Boolean(rules.plus);
+  return {
+    ...rules,
+    same,
+    plus,
+    combo: Boolean(rules.combo) && (same || plus),
+    sameWall: Boolean(rules.sameWall) && same,
+  };
+}
+
+/** Human-readable rule summary, e.g. "Basic + SAME + COMBO". */
+export function describeRules(rules: Rules, separator = ' + '): string {
+  const parts = ['Basic'];
+  if (rules.same) parts.push('SAME');
+  if (rules.plus) parts.push('PLUS');
+  if (rules.combo && (rules.same || rules.plus)) parts.push('COMBO');
+  if (rules.elemental) parts.push('ELEMENTAL');
+  if (rules.sameWall && rules.same) parts.push('SAME WALL');
+  return parts.join(separator);
 }
 
 export function emptyCells(board: Board) {
