@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { CardDef, Opponent, Rules } from './game/types';
 import type { ShoreFind } from './game/exploration';
+import { applyDifficulty, difficultyLabel, type Difficulty } from './game/difficulty';
 import { normalizeRules } from './game/logic';
 import { claimFind, loadSave, persist, recordMatch, resetSave, type MatchMode, type MatchResult, type Save } from './game/store';
 import { sound } from './game/sound';
@@ -58,6 +59,7 @@ export default function App() {
   const [matchMode, setMatchMode] = useState<MatchMode>('free');
   const [isRematch, setIsRematch] = useState(false);
   const [matchNumber, setMatchNumber] = useState(0);
+  const [challengeDifficulty, setChallengeDifficulty] = useState<Difficulty>('normal');
   // Rules chosen in the Free Game match settings window, kept for the session.
   // Chain Attack starts on so the classic chain-flip is always in play.
   const [freeRules, setFreeRules] = useState<Rules>({ same: false, plus: false, chainAttack: true });
@@ -68,8 +70,11 @@ export default function App() {
     setSave((current) => change(current));
   };
 
-  const startChallenge = (o: Opponent, rematch: boolean) => {
-    setOpp(rematch && o.rematchDeck ? { ...o, deck: o.rematchDeck } : o);
+  const startChallenge = (o: Opponent, rematch: boolean, difficulty: Difficulty) => {
+    const base = rematch && o.rematchDeck ? { ...o, deck: o.rematchDeck } : o;
+    const applied = applyDifficulty(base.rules, base.style, difficulty);
+    setOpp({ ...base, rules: applied.rules, style: applied.style });
+    setChallengeDifficulty(difficulty);
     setMatchMode('stake');
     setIsRematch(rematch);
     setScreen('deck');
@@ -128,7 +133,7 @@ export default function App() {
       return (
         <DeckPicker
           collection={save.collection}
-          title={matchMode === 'tutorial' ? 'Practice Match · Choose 5' : matchMode === 'stake' ? `${isRematch ? 'Rematch' : 'Challenge'}: ${opp.name}` : 'Free Match · Choose 5'}
+          title={matchMode === 'tutorial' ? 'Practice Match · Choose 5' : matchMode === 'stake' ? `${isRematch ? 'Rematch' : 'Challenge'}: ${opp.name}${challengeDifficulty !== 'normal' ? ` · ${difficultyLabel(challengeDifficulty)}` : ''}` : 'Free Match · Choose 5'}
           matchRules={matchMode === 'free' ? { opponentName: FREE_RIVAL.name, initialRules: freeRules } : undefined}
           onConfirm={(d, rules) => {
             setDeck(d);

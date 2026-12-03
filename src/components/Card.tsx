@@ -101,6 +101,12 @@ export default function Card({
         draggable={false}
       />
 
+      {/* Ownership tint: a strong, glanceable color wash over the art */}
+      <div
+        className={`absolute inset-0 pointer-events-none ${owner === 'player' ? 'card-tint-player' : 'card-tint-enemy'}`}
+        aria-hidden="true"
+      />
+
       {/* Light vignette only, so the creature render stays readable */}
       <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-black/30 pointer-events-none" />
 

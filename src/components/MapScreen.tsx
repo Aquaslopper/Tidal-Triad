@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { CARD_MAP, OPPONENTS } from '../game/cards';
+import { applyDifficulty, DIFFICULTIES, type Difficulty } from '../game/difficulty';
 import { canExplore, SHORE_FINDS, type ShoreFind } from '../game/exploration';
 import { describeRules } from '../game/logic';
 import type { Opponent } from '../game/types';
@@ -11,7 +12,7 @@ interface Props {
   defeated: string[];
   visited: string[];
   collection: string[];
-  onChallenge: (o: Opponent, rematch: boolean) => void;
+  onChallenge: (o: Opponent, rematch: boolean, difficulty: Difficulty) => void;
   onCollectFind: (find: ShoreFind) => void;
   onBack: () => void;
   onOpenStory?: () => void;
@@ -28,6 +29,11 @@ export default function MapScreen({ defeated, visited, collection, onChallenge, 
   const [mode, setMode] = useState<'rivals' | 'shore'>('rivals');
   const [sel, setSel] = useState<Opponent | null>(null);
   const [selectedFind, setSelectedFind] = useState<ShoreFind | null>(null);
+  const [difficulty, setDifficulty] = useState<Difficulty>('normal');
+
+  // Live preview of how the chosen difficulty reshapes this rival.
+  const applied = sel ? applyDifficulty(sel.rules, sel.style, difficulty) : null;
+  const tierDesc = DIFFICULTIES.find((tier) => tier.key === difficulty)?.desc ?? '';
 
   return (
     <div className="ps2-screen fade-in">
@@ -99,6 +105,7 @@ export default function MapScreen({ defeated, visited, collection, onChallenge, 
               onClick={() => {
                 if (!locked) {
                   sound.select();
+                  setDifficulty('normal');
                   setSel(o);
                 }
               }}
@@ -193,16 +200,42 @@ export default function MapScreen({ defeated, visited, collection, onChallenge, 
                 <p className="italic text-amber-100 text-sm mt-1 leading-relaxed">“{sel.intro}”</p>
               </div>
 
+              {/* Difficulty Selector */}
+              <div className="mt-4">
+                <div className="text-[10px] uppercase font-bold tracking-widest text-cyan-300 mb-1.5">Difficulty</div>
+                <div className="flex gap-2" role="group" aria-label="Match difficulty">
+                  {DIFFICULTIES.map((tier) => (
+                    <button
+                      key={tier.key}
+                      type="button"
+                      aria-pressed={difficulty === tier.key}
+                      onClick={() => {
+                        sound.cursor();
+                        setDifficulty(tier.key);
+                      }}
+                      className={`flex-1 px-2 py-1.5 border-2 rounded text-xs sm:text-sm font-bold transition-colors ${
+                        difficulty === tier.key
+                          ? 'bg-amber-300 text-blue-950 border-white shadow'
+                          : 'bg-blue-950/70 text-cyan-100 border-white/30 hover:border-white/70'
+                      }`}
+                    >
+                      {tier.label}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-[11px] text-amber-100/90 italic mt-1.5 leading-snug">{tierDesc}</p>
+              </div>
+
               {/* Match Details */}
               <div className="mt-4 space-y-1.5 text-xs sm:text-sm">
                 <div>
                   <span className="text-cyan-300 font-bold">Play Style:</span>{' '}
-                  <span className="text-stone-200">{STYLE_DESC[sel.style]}</span>
+                  <span className="text-stone-200">{applied ? STYLE_DESC[applied.style] : STYLE_DESC[sel.style]}</span>
                 </div>
                 <div>
                   <span className="text-cyan-300 font-bold">Arena Rules:</span>{' '}
                   <span className="text-amber-200 font-bold">
-                    {describeRules(sel.rules)}
+                    {applied ? describeRules(applied.rules) : describeRules(sel.rules)}
                   </span>
                 </div>
                 <div>
@@ -232,7 +265,7 @@ export default function MapScreen({ defeated, visited, collection, onChallenge, 
                   className="btn btn-blue text-sm"
                   onClick={() => {
                     sound.select();
-                    onChallenge(sel, false);
+                    onChallenge(sel, false, difficulty);
                   }}
                 >
                   {defeated.includes(sel.id) ? 'Classic Match' : 'Challenge Rival'}
@@ -240,7 +273,7 @@ export default function MapScreen({ defeated, visited, collection, onChallenge, 
                 {defeated.includes(sel.id) && sel.rematchDeck && (
                   <button
                     className="btn text-sm"
-                    onClick={() => { sound.select(); onChallenge(sel, true); }}
+                    onClick={() => { sound.select(); onChallenge(sel, true, difficulty); }}
                   >
                     Rare Rematch
                   </button>
