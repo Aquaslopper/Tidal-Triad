@@ -81,6 +81,8 @@ test('desktop shell serves bundled files and exposes a native audio picker', asy
   assert.equal(handler({ url: 'tidal://game/%2e%2e%2fpackage.json' }).status, 404);
 
   assert.equal(await musicHandler({ sender: {}, senderFrame: { url: 'tidal://game/index.html' } }), null);
-  assert.deepEqual(dialogOptions.filters, [{ name: 'Audio', extensions: ['mp3', 'ogg', 'wav', 'm4a', 'aac', 'flac', 'opus', 'webm'] }]);
+  // The dialog options are created in a VM context; JSON normalization removes
+  // the foreign realm prototypes before strict comparison.
+  assert.deepEqual(JSON.parse(JSON.stringify(dialogOptions.filters)), [{ name: 'Audio', extensions: ['mp3', 'ogg', 'wav', 'm4a', 'aac', 'flac', 'opus', 'webm'] }]);
   await assert.rejects(musicHandler({ sender: {}, senderFrame: { url: 'https://example.com/' } }), /unavailable here/);
 });
