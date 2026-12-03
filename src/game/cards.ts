@@ -156,6 +156,16 @@ export const CARDS: CardDef[] = [
 
   // ================= LEVEL 3: Blitz Champions & Inland Beasts =================
   {
+    id: 'slime1',
+    name: 'Tide Slime',
+    art: 'c-slime',
+    level: 3,
+    ranks: [5, 4, 6, 5],
+    element: 'water',
+    sphere: 'Ability',
+    flavor: 'A gelatinous blob left behind when the tide recedes. Harmless to touch but impossible to hold — it squirms through any grip like wet sand.',
+  },
+  {
     id: 'sprite2',
     name: 'Spring Dancer',
     art: 'c-sprite',
@@ -313,6 +323,16 @@ export const CARDS: CardDef[] = [
 
   // ================= LEVEL 5: Ancient Spirits & Leviathans =================
   {
+    id: 'turtle1',
+    name: 'Coralback Elder',
+    art: 'c-turtle',
+    level: 5,
+    ranks: [4, 5, 8, 7],
+    element: 'earth',
+    sphere: 'Power',
+    flavor: 'An ancient sea turtle whose shell has become a living reef. Generations of coral, anemones, and tiny crabs call it home. Moves slowly but almost never flips.',
+  },
+  {
     id: 'serpent2',
     name: 'Abyss Serpent',
     art: 'c-serpent',
@@ -390,6 +410,16 @@ export const CARDS: CardDef[] = [
   },
 
   // ================= LEVEL 6: Aeon-Class Entities =================
+  {
+    id: 'bull1',
+    name: 'Stormhorn Berserker',
+    art: 'c-bull',
+    level: 6,
+    ranks: [9, 8, 5, 6],
+    element: 'fire',
+    sphere: 'Power',
+    flavor: 'A raging mountain beast with golden mane and iron horns. Charges through jungle ridges leaving deep trenches in its wake. The ground trembles for miles.',
+  },
   {
     id: 'aeon_ifrita',
     name: 'Ember Beast · Ifris',
@@ -680,7 +710,7 @@ export const OPPONENTS: Opponent[] = [
     style: 'greedy',
     rules: { same: false, plus: false },
     deck: ['fin2', 'crab2', 'golem1', 'bird2', 'hound2', 'sprite2_aqua', 'fin2_flash', 'crab3'],
-    rematchDeck: ['fin4_prism', 'crab3', 'golem2', 'bird3_dawn', 'serpent_baby', 'fin3', 'sprite2'],
+    rematchDeck: ['fin4_prism', 'crab3', 'golem2', 'bird3_dawn', 'serpent_baby', 'fin3', 'sprite2', 'slime1'],
     x: 35,
     y: 65,
     avatarIcon: '🎣',
@@ -760,7 +790,7 @@ export const OPPONENTS: Opponent[] = [
     style: 'defender',
     rules: { same: true, plus: true, combo: true },
     deck: ['sprite3', 'sprite4_fayth', 'aeon_shivah', 'aeon_valef', 'hound4_thunder', 'legend_summoner', 'whale1'],
-    rematchDeck: ['deep_whaler', 'legend_magus', 'legend_summoner', 'sprite4_fayth', 'aeon_shivah', 'aeon_valef', 'whale1', 'aeon_baham'],
+    rematchDeck: ['deep_whaler', 'legend_magus', 'legend_summoner', 'sprite4_fayth', 'aeon_shivah', 'aeon_valef', 'whale1', 'aeon_baham', 'turtle1'],
     x: 48,
     y: 38,
     avatarIcon: '🪷',
@@ -780,7 +810,7 @@ export const OPPONENTS: Opponent[] = [
     style: 'tactician',
     rules: { same: true, plus: true, combo: true },
     deck: ['golem3', 'sprite4_fayth', 'serpent2', 'whale2', 'aeon_baham', 'titan_golem', 'legend_anima', 'god_zanark'],
-    rematchDeck: ['legend_yojin', 'god_sinspawn', 'god_tidewhale', 'god_solarsin', 'god_zanark', 'whale2', 'legend_anima', 'aeon_baham'],
+    rematchDeck: ['legend_yojin', 'god_sinspawn', 'god_tidewhale', 'god_solarsin', 'god_zanark', 'whale2', 'legend_anima', 'aeon_baham', 'bull1'],
     x: 32,
     y: 29,
     avatarIcon: '🔮',
