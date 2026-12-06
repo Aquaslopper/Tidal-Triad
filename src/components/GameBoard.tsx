@@ -68,6 +68,7 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
   const burstSeq = useRef(0);
   const timers = useRef<number[]>([]);
   const kickoffPlayed = useRef(false);
+  const cellRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   // FFX pyrefly dissolve: flipped cards burst into glowing motes.
   const spawnBurst = (cells: number[]) => {
@@ -231,6 +232,30 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
     if (sel !== null) placePlayerCard(cell, sel);
   };
 
+  // Resolve drops anywhere on the board frame (including grid gaps and padding
+  // under the centered drag ghost) to a cell, without depending on async drag state.
+  const dropTargetAt = (x: number, y: number): number | null => {
+    let nearest: number | null = null;
+    let bestDist = Infinity;
+    for (let i = 0; i < 9; i++) {
+      const el = cellRefs.current[i];
+      if (!el) continue;
+      const rect = el.getBoundingClientRect();
+      if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
+        return board[i] ? null : i;
+      }
+      if (board[i]) continue;
+      const dx = Math.max(rect.left - x, 0, x - rect.right);
+      const dy = Math.max(rect.top - y, 0, y - rect.bottom);
+      const dist = dx * dx + dy * dy;
+      if (dist < bestDist) {
+        bestDist = dist;
+        nearest = i;
+      }
+    }
+    return nearest;
+  };
+
   // Only the five cards actually dealt to this rival may be claimed.
   const takeable = [...new Map(rivalDeck.map((card) => [card.id, card])).values()];
 
@@ -251,9 +276,9 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
               />
               <div className="w-4 h-4 rounded-full bg-cyan-400 border-2 border-white relative z-10" />
             </div>
-            <div>
+            <div className="flex flex-col items-start">
               <div className="text-[10px] sm:text-xs text-cyan-200 uppercase tracking-widest font-bold">You (Besaid)</div>
-              <div className="ps2-title text-2xl sm:text-4xl text-cyan-200 font-extrabold leading-none">{pScore}</div>
+              <div key={pScore} className="ps2-title text-2xl sm:text-4xl text-cyan-200 font-extrabold leading-none score-pulse">{pScore}</div>
             </div>
           </div>
 
@@ -274,11 +299,11 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
 
           {/* Opponent Score & Indicator */}
           <div className="order-2 sm:order-none flex items-center justify-end gap-1 sm:gap-3 min-w-0">
-            <div className="text-right">
+            <div className="text-right flex flex-col items-end">
               <div className="text-[9px] sm:text-xs text-orange-200 uppercase tracking-tight sm:tracking-widest font-bold max-w-20 sm:max-w-none truncate">
                 {opponent.name}
               </div>
-              <div className="ps2-title text-2xl sm:text-4xl text-orange-300 font-extrabold leading-none">
+              <div key={eScore} className="ps2-title text-2xl sm:text-4xl text-orange-300 font-extrabold leading-none score-pulse">
                 {eScore}
               </div>
             </div>
@@ -357,7 +382,35 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
           </div>
 
           {/* Main 3x3 Arena Grid: large, but safely inside the screen UI */}
-          <div className="win-sand p-2 sm:p-3 rounded-lg shadow-2xl relative border-4 border-[#ffefa8]">
+          <div
+            className="win-sand p-2 sm:p-3 rounded-lg shadow-2xl relative border-4 border-[#ffefa8]"
+            onDragOver={(e) => {
+              if (turn !== 'player' || over || !e.dataTransfer.types.includes(CARD_DRAG_TYPE)) return;
+              const target = dropTargetAt(e.clientX, e.clientY);
+              if (target === null) return;
+              e.preventDefault();
+              e.dataTransfer.dropEffect = 'move';
+              setDragOverCell(target);
+              setPreviewCell(target);
+            }}
+            onDragLeave={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                setDragOverCell(null);
+                setPreviewCell(null);
+              }
+            }}
+            onDrop={(e) => {
+              if (!e.dataTransfer.types.includes(CARD_DRAG_TYPE)) return;
+              e.preventDefault();
+              if (turn !== 'player' || over) return;
+              const raw = e.dataTransfer.getData(CARD_DRAG_TYPE);
+              if (!/^\d+$/.test(raw)) return;
+              const handIndex = Number(raw);
+              if (!Number.isInteger(handIndex) || handIndex < 0 || handIndex >= pHand.length) return;
+              const target = dropTargetAt(e.clientX, e.clientY);
+              if (target !== null) placePlayerCard(target, handIndex);
+            }}
+          >
             {/* Ambient sphere ring */}
             <div className="absolute inset-0 border-2 border-amber-600/30 rounded pointer-events-none" />
 
@@ -366,6 +419,7 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
               {board.map((cell, i) => (
                 <div
                   key={i}
+                  ref={(el) => { cellRefs.current[i] = el; }}
                   role="button"
                   tabIndex={!cell && sel !== null && turn === 'player' ? 0 : -1}
                   aria-label={cell ? `${cell.card.name}, ${cell.owner} card` : `Empty space ${i + 1}${sel !== null ? ', place selected card' : ''}`}
@@ -384,26 +438,6 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
                     }
                   }}
                   onMouseLeave={() => setPreviewCell((cur) => (cur === i ? null : cur))}
-                  onDragOver={(e) => {
-                    if (!cell && turn === 'player' && dragIndex !== null && e.dataTransfer.types.includes(CARD_DRAG_TYPE)) {
-                      e.preventDefault();
-                      e.dataTransfer.dropEffect = 'move';
-                      setDragOverCell(i);
-                      setPreviewCell(i);
-                    }
-                  }}
-                  onDragLeave={() => {
-                    setDragOverCell((cur) => (cur === i ? null : cur));
-                    setPreviewCell((cur) => (cur === i ? null : cur));
-                  }}
-                  onDrop={(e) => {
-                    if (dragIndex === null || !e.dataTransfer.types.includes(CARD_DRAG_TYPE)) return;
-                    e.preventDefault();
-                    const raw = e.dataTransfer.getData(CARD_DRAG_TYPE);
-                    if (!/^\d+$/.test(raw)) return;
-                    const fromData = Number(raw);
-                    if (Number.isInteger(fromData) && fromData === dragIndex) placePlayerCard(i, fromData);
-                  }}
                   className={`game-board-cell cell relative rounded-md flex items-center justify-center p-1 transition-all ${
                     !cell && placementPreview?.chains.has(i)
                       ? 'cell-preview-chain'
