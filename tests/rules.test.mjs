@@ -11,7 +11,7 @@ const compiled = await build({
       export { normalizeSave, loadSave, persist, resetSave, claimFind, recordMatch, serializeBackup, parseBackup } from './src/game/store.ts';
       export { normalizeVolume, loadVolume, saveVolume } from './src/game/settings.ts';
       export { sound } from './src/game/sound.ts';
-      export { placeCard, countOwned, effectiveRank, normalizeRules, describeRules, DEFAULT_ELEMENTAL_BOARD } from './src/game/logic.ts';
+      export { placeCard, countOwned, effectiveRank, normalizeRules, describeRules, DEFAULT_ELEMENTAL_BOARD, rankLabel } from './src/game/logic.ts';
       export { comboDemoScenario, COMBO_DEMO_RULES } from './src/game/demo.ts';
       export { applyDifficulty, DIFFICULTIES, difficultyLabel } from './src/game/difficulty.ts';
       export { chooseMove } from './src/game/ai.ts';
@@ -45,8 +45,8 @@ test('match backgrounds are distinct, available, and all selectable', () => {
 const makeCard = (id, ranks, element) => ({ id, name: id, art: 'c-fin', level: 1, ranks, element, flavor: '' });
 const blankBoard = () => Array(9).fill(null);
 
-test('all 82 unique cards have art and an obtainable source', () => {
-  assert.equal(CARDS.length, 82);
+test('all 94 unique cards have art and an obtainable source', () => {
+  assert.equal(CARDS.length, 94);
   assert.equal(new Set(CARDS.map((card) => card.id)).size, CARDS.length);
   const sources = new Set([
     ...STARTER_DECK,
@@ -333,4 +333,32 @@ test('all AI personalities choose legal moves', () => {
     assert.ok(move.handIndex >= 0 && move.handIndex < 5);
     assert.ok(move.cell >= 0 && move.cell < 9);
   }
+});
+
+test('rankLabel renders elemental-boosted A as A+ without breaking layout', () => {
+  const { rankLabel } = game;
+  assert.equal(rankLabel(10), 'A');
+  assert.equal(rankLabel(11), 'A+');
+  assert.equal(rankLabel(0), '0');
+  assert.equal(rankLabel(7), '7');
+});
+
+test('AI throws a clear error on a full board instead of crashing obscurely', () => {
+  const full = Array(9).fill({ owner: 'enemy', card: makeCard('x', [1, 1, 1, 1]) });
+  assert.throws(() => chooseMove('tactician', full, [makeCard('y', [1, 1, 1, 1])], [], { same: false, plus: false }), /No legal moves/);
+});
+
+test('tactician handles an empty player hand without Infinity scores', () => {
+  const b = blankBoard();
+  b[0] = { owner: 'enemy', card: makeCard('e', [5, 5, 5, 5]) };
+  const mv = chooseMove('tactician', b, [makeCard('p', [6, 6, 6, 6])], [], { same: false, plus: false });
+  assert.ok(Number.isInteger(mv.cell) && mv.cell >= 0 && mv.cell <= 8 && !b[mv.cell]);
+});
+
+test('final boss Seymour plays with every rule enabled', () => {
+  const seymour = OPPONENTS.find((o) => o.id === 'seymour');
+  assert.ok(seymour);
+  assert.deepEqual(seymour.rules, { same: true, plus: true, combo: true, chainAttack: true, elemental: true, sameWall: true });
+  assert.ok(CARD_MAP['sin']);
+  assert.ok(seymour.deck.includes('sin'));
 });

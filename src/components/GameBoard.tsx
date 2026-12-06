@@ -56,7 +56,7 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
   const [dragOverCell, setDragOverCell] = useState<number | null>(null);
   const [previewCell, setPreviewCell] = useState<number | null>(null);
   const [lastPlacedCell, setLastPlacedCell] = useState<number | null>(null);
-  const [previewCard, setPreviewCard] = useState<CardDef | null>(null);
+  const [previewCard, setPreviewCard] = useState<{ card: CardDef; owner: Owner } | null>(null);
   const [bannerText, setBannerText] = useState<string | null>(null);
   const [dialogue, setDialogue] = useState<string>(opponent.intro);
   const [over, setOver] = useState<null | { result: 'win' | 'lose' | 'draw' }>(null);
@@ -73,7 +73,7 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
   const announceSpecial = (res: PlaceResult) => {
     if (res.flipped.length > 0) later(() => sound.flip(), 150);
     if (!res.special && res.chained === 0) return;
-    later(() => sound.combo(), 300);
+    later(() => (res.chained > 0 ? sound.chain() : sound.combo()), 300);
     const label = res.chained > 0
       ? `${res.special ? `${res.special.toUpperCase()} + ` : ''}${opponent.rules.chainAttack ? 'CHAIN ATTACK!' : 'COMBO!'}`
       : `${res.special!.toUpperCase()}!`;
@@ -167,7 +167,8 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
         sound.defeat();
         setDialogue(`${opponent.name}: “${opponent.winQuote}”`);
         if (mode === 'stake') {
-          const lost = [...playerDeck].sort((a, b) => b.level - a.level)[0];
+          // FF8-style: the rival claims a random card from your deck, not always your best.
+          const lost = playerDeck[Math.floor(Math.random() * playerDeck.length)];
           setLostCard(lost);
         }
       } else {
@@ -182,7 +183,7 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
     if (turn !== 'player' || over) return;
     sound.cursor();
     setSel(index);
-    setPreviewCard(pHand[index]);
+    setPreviewCard({ card: pHand[index], owner: 'player' });
   };
 
   const placePlayerCard = (cell: number, handIndex: number) => {
@@ -304,7 +305,7 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
                 tabIndex={turn === 'player' && !over ? 0 : -1}
                 aria-label={`Select ${c.name}, top ${c.ranks[0]}, right ${c.ranks[1]}, bottom ${c.ranks[2]}, left ${c.ranks[3]}`}
                 title="Drag onto the board, or click then choose a space"
-                onMouseEnter={() => setPreviewCard(c)}
+                onMouseEnter={() => setPreviewCard({ card: c, owner: 'player' })}
                 onClick={() => handleCardClickInHand(i)}
                 onKeyDown={(event) => {
                   if (event.key === 'Enter' || event.key === ' ') {
@@ -316,7 +317,7 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
                   if (turn !== 'player' || over) return;
                   setDragIndex(i);
                   setSel(i);
-                  setPreviewCard(c);
+                  setPreviewCard({ card: c, owner: 'player' });
                   sound.cursor();
                   e.dataTransfer.effectAllowed = 'move';
                   e.dataTransfer.setData(CARD_DRAG_TYPE, String(i));
@@ -360,7 +361,7 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
                   }}
                   onMouseEnter={() => {
                     if (cell) {
-                      setPreviewCard(cell.card);
+                      setPreviewCard({ card: cell.card, owner: cell.owner });
                     } else if (sel !== null && turn === 'player' && !over) {
                       setPreviewCell(i);
                     }
@@ -440,7 +441,7 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
             {/* In-game Floating Combo Banner */}
             {bannerText && (
               <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-30">
-                <div className="win px-4 sm:px-6 py-3 border-4 border-amber-300 shadow-[0_0_30px_rgba(255,200,50,0.8)] animate-bounce">
+                <div className="win px-4 sm:px-6 py-3 border-4 border-amber-300 shadow-[0_0_30px_rgba(255,200,50,0.8)] banner-pop">
                   <span className="ps2-title text-2xl sm:text-4xl text-amber-300 font-extrabold tracking-widest whitespace-nowrap">
                     {bannerText}
                   </span>
@@ -470,10 +471,10 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
           {previewCard && (
             <div className="hidden 2xl:flex win-sand w-60 p-3 flex-col items-center gap-2 shrink-0 border-2 border-amber-200">
               <div className="text-[10px] uppercase font-bold tracking-widest text-amber-900">Card Inspector</div>
-              <Card card={previewCard} owner="player" size="lg" showName interactive={false} />
+              <Card card={previewCard.card} owner={previewCard.owner} size="lg" showName interactive={false} />
               <div className="text-center">
-                <div className="font-serif font-bold text-sm text-stone-900">{previewCard.name}</div>
-                <div className="text-[11px] text-stone-600 italic mt-1 leading-tight">{previewCard.flavor}</div>
+                <div className="font-serif font-bold text-sm text-stone-900">{previewCard.card.name}</div>
+                <div className="text-[11px] text-stone-600 italic mt-1 leading-tight">{previewCard.card.flavor}</div>
               </div>
             </div>
           )}
@@ -508,7 +509,7 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
       {/* Game Over Stakes & Reward Overlay */}
       {over && (
         <div className="absolute inset-0 z-[70] bg-black/70 flex items-center justify-center p-4 fade-in">
-          <div className="win p-5 sm:p-6 w-full max-w-2xl max-h-[calc(100dvh-1rem)] overflow-y-auto text-center border-4 border-amber-300 shadow-[0_0_50px_rgba(0,0,0,0.8)]">
+          <div className={`win p-5 sm:p-6 w-full max-w-2xl max-h-[calc(100dvh-1rem)] overflow-y-auto text-center border-4 border-amber-300 shadow-[0_0_50px_rgba(0,0,0,0.8)] ${over.result === 'win' ? 'victory-glow' : ''}`}>
             <div
               className={`ps2-title text-5xl sm:text-6xl font-extrabold ${
                 over.result === 'win'

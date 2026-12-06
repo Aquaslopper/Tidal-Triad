@@ -28,6 +28,7 @@ export function chooseMove(
   elements?: ElementalBoard,
 ): Move {
   const cells = emptyCells(board);
+  if (!cells.length || !hand.length) throw new Error('No legal moves: the board or hand is empty.');
   const moves: Move[] = [];
   hand.forEach((_, handIndex) => cells.forEach((cell) => moves.push({ handIndex, cell })));
 

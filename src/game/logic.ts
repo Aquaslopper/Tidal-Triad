@@ -170,4 +170,5 @@ export function emptyCells(board: Board) {
   return board.map((c, i) => (c ? -1 : i)).filter((i) => i >= 0);
 }
 
-export const rankLabel = (n: number) => (n === 10 ? 'A' : String(n));
+/** Printed rank label; elemental-boosted A (11) reads as A+ so it never breaks card layout. */
+export const rankLabel = (n: number) => (n === 10 ? 'A' : n === 11 ? 'A+' : String(n));
