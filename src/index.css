@@ -291,7 +291,47 @@ body {
   100% { transform: scale(1); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .banner-pop, .victory-glow, .score-pulse, .card-flip, .card-placed, .fade-in { animation: none; }
+  .banner-pop, .victory-glow, .score-pulse, .card-flip, .card-placed, .fade-in, .pyrefly-mote, .type-cursor, .advance-arrow { animation: none; }
+}
+
+/* FFX pyrefly dissolve: motes scatter outward, rise, and fade */
+.pyrefly-mote {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  animation-name: pyrefly-burst;
+  animation-timing-function: ease-out;
+  animation-fill-mode: forwards;
+}
+@keyframes pyrefly-burst {
+  0% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--dx, 0px)), calc(-50% + var(--dy, -30px))) scale(0.15); opacity: 0; }
+}
+
+/* FFX typewriter dialogue: blinking block cursor + bouncing advance arrow */
+.type-cursor {
+  display: inline-block;
+  width: 0.55em;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  background: #fff;
+  animation: type-blink 0.8s step-end infinite;
+}
+@keyframes type-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+.advance-arrow {
+  display: inline-block;
+  margin-left: 6px;
+  font-size: 0.7em;
+  color: #fcd34d;
+  animation: advance-bob 0.7s ease-in-out infinite alternate;
+}
+@keyframes advance-bob {
+  from { transform: translateY(-2px); opacity: 0.6; }
+  to { transform: translateY(2px); opacity: 1; }
 }
 
 .start-screen {

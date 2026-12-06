@@ -8,6 +8,8 @@ import type { MatchMode } from '../game/store';
 import { pickMatchBackground } from '../game/backgrounds';
 import Card, { ELEMENT_ICONS } from './Card';
 import GameBackground, { type BgTheme } from './GameBackground';
+import PyreflyBurst, { type Burst } from './PyreflyBurst';
+import Typewriter from './Typewriter';
 
 interface Props {
   opponent: Opponent;
@@ -62,8 +64,18 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
   const [over, setOver] = useState<null | { result: 'win' | 'lose' | 'draw' }>(null);
   const [pick, setPick] = useState(false);
   const [lostCard, setLostCard] = useState<CardDef | null>(null);
+  const [bursts, setBursts] = useState<Burst[]>([]);
+  const burstSeq = useRef(0);
   const timers = useRef<number[]>([]);
   const kickoffPlayed = useRef(false);
+
+  // FFX pyrefly dissolve: flipped cards burst into glowing motes.
+  const spawnBurst = (cells: number[]) => {
+    if (!cells.length) return;
+    const id = ++burstSeq.current;
+    setBursts((current) => [...current.slice(-3), { id, cells }]);
+    later(() => setBursts((current) => current.filter((b) => b.id !== id)), 1100);
+  };
 
   const later = (callback: () => void, delay: number) => {
     timers.current.push(window.setTimeout(callback, delay));
@@ -133,6 +145,7 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
       const res = placeCard(board, mv.cell, card, 'enemy', opponent.rules, elements);
 
       announceSpecial(res);
+      spawnBurst([...res.flipped, mv.cell]);
 
       setBoard(res.board);
       setLastPlacedCell(mv.cell);
@@ -194,6 +207,7 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
     const res = placeCard(board, cell, card, 'player', opponent.rules, elements);
 
     announceSpecial(res);
+    spawnBurst([...res.flipped, cell]);
 
     setBoard(res.board);
     setLastPlacedCell(cell);
@@ -345,7 +359,8 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
             {/* Ambient sphere ring */}
             <div className="absolute inset-0 border-2 border-amber-600/30 rounded pointer-events-none" />
 
-            <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
+            <div className="grid grid-cols-3 gap-1.5 sm:gap-2 relative">
+              <PyreflyBurst bursts={bursts} />
               {board.map((cell, i) => (
                 <div
                   key={i}
@@ -486,12 +501,13 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
             {opponent.avatarIcon || '👤'}
           </div>
           <div className="flex-1 min-w-0">
-            <div className="text-[10px] sm:text-xs text-cyan-200 font-bold flex items-center gap-2">
-              <span>{opponent.name}</span>
-              <span className="opacity-70 font-normal">({opponent.title})</span>
+            {/* FFX-style speaker nameplate: bracketed gold name, title in cyan */}
+            <div className="text-[10px] sm:text-xs font-bold flex items-center gap-2">
+              <span className="text-amber-300 tracking-wide">[ {opponent.name} ]</span>
+              <span className="text-cyan-200 opacity-80 font-normal">{opponent.title}</span>
             </div>
-            <div className="text-xs sm:text-sm text-amber-100 font-serif truncate sm:whitespace-normal">
-              {dialogue}
+            <div className="text-xs sm:text-sm text-white font-serif truncate sm:whitespace-normal">
+              <Typewriter text={dialogue} />
             </div>
           </div>
           {mode === 'tutorial' && (

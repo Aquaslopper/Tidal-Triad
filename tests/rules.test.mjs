@@ -12,6 +12,7 @@ const compiled = await build({
       export { normalizeVolume, loadVolume, saveVolume } from './src/game/settings.ts';
       export { sound } from './src/game/sound.ts';
       export { placeCard, countOwned, effectiveRank, normalizeRules, describeRules, DEFAULT_ELEMENTAL_BOARD, rankLabel } from './src/game/logic.ts';
+      export { typewriterDelay, TYPEWRITER_BASE_MS, TYPEWRITER_COMMA_MS, TYPEWRITER_SENTENCE_MS, TYPEWRITER_ELLIPSIS_MS } from './src/utils/typewriter.ts';
       export { comboDemoScenario, COMBO_DEMO_RULES } from './src/game/demo.ts';
       export { applyDifficulty, DIFFICULTIES, difficultyLabel } from './src/game/difficulty.ts';
       export { chooseMove } from './src/game/ai.ts';
@@ -361,4 +362,20 @@ test('final boss Seymour plays with every rule enabled', () => {
   assert.deepEqual(seymour.rules, { same: true, plus: true, combo: true, chainAttack: true, elemental: true, sameWall: true });
   assert.ok(CARD_MAP['sin']);
   assert.ok(seymour.deck.includes('sin'));
+});
+
+test('typewriter rhythm: fast base tick, speech pauses after punctuation', () => {
+  const { typewriterDelay, TYPEWRITER_BASE_MS, TYPEWRITER_COMMA_MS, TYPEWRITER_SENTENCE_MS, TYPEWRITER_ELLIPSIS_MS } = game;
+  assert.equal(typewriterDelay('abc', 0), TYPEWRITER_BASE_MS);
+  assert.equal(typewriterDelay('a,b', 1), TYPEWRITER_COMMA_MS);
+  assert.equal(typewriterDelay('a:b', 1), TYPEWRITER_COMMA_MS);
+  assert.equal(typewriterDelay('a.b', 1), TYPEWRITER_SENTENCE_MS);
+  assert.equal(typewriterDelay('a!b', 1), TYPEWRITER_SENTENCE_MS);
+  assert.equal(typewriterDelay('a?b', 1), TYPEWRITER_SENTENCE_MS);
+  // Every dot of an ellipsis hesitates; a lone dot ends a sentence.
+  assert.equal(typewriterDelay('a...b', 1), TYPEWRITER_ELLIPSIS_MS);
+  assert.equal(typewriterDelay('a...b', 2), TYPEWRITER_ELLIPSIS_MS);
+  assert.equal(typewriterDelay('a...b', 3), TYPEWRITER_ELLIPSIS_MS);
+  // Rhythm ordering: base < comma < sentence.
+  assert.ok(TYPEWRITER_BASE_MS < TYPEWRITER_COMMA_MS && TYPEWRITER_COMMA_MS < TYPEWRITER_SENTENCE_MS);
 });
