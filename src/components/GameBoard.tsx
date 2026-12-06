@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Board, CardDef, Opponent, Owner } from '../game/types';
 import { CARD_MAP } from '../game/cards';
 import { placeCard, countOwned, DEFAULT_ELEMENTAL_BOARD, describeRules, type ElementalBoard, type PlaceResult } from '../game/logic';
@@ -72,6 +72,19 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
   const timers = useRef<number[]>([]);
   const kickoffPlayed = useRef(false);
   const cellRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const dragRects = useRef<(DOMRect | null)[] | null>(null);
+  const dragRectFrame = useRef<number | null>(null);
+
+  useEffect(() => {
+    const invalidate = () => { dragRects.current = null; };
+    window.addEventListener('resize', invalidate);
+    window.addEventListener('scroll', invalidate, true);
+    return () => {
+      window.removeEventListener('resize', invalidate);
+      window.removeEventListener('scroll', invalidate, true);
+      if (dragRectFrame.current !== null) cancelAnimationFrame(dragRectFrame.current);
+    };
+  }, []);
 
   // FFX pyrefly dissolve: flipped cards burst into glowing motes.
   const spawnBurst = (cells: number[]) => {
@@ -103,7 +116,10 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
 
   const theme = getOpponentTheme(opponent.id);
   // One shared elemental layout for the AI, both placements, and the tile UI.
-  const elements: ElementalBoard = opponent.rules.elemental ? DEFAULT_ELEMENTAL_BOARD : {};
+  const elements: ElementalBoard = useMemo(
+    () => opponent.rules.elemental ? DEFAULT_ELEMENTAL_BOARD : {},
+    [opponent.rules.elemental],
+  );
   const pScore = countOwned(board, 'player', pHand.length);
   const eScore = countOwned(board, 'enemy', eHand.length);
   const filled = board.filter(Boolean).length;
@@ -114,7 +130,7 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
   // Placement preview: while hovering or dragging over an empty space, show
   // which enemy cards would flip — and which flips come purely from a chain
   // reaction, so chain opportunities are visible before committing a card.
-  const placementPreview = (() => {
+  const placementPreview = useMemo(() => {
     if (previewCell === null || sel === null || over || turn !== 'player') return null;
     const card = pHand[sel];
     if (!card || board[previewCell]) return null;
@@ -127,7 +143,7 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
       });
     }
     return { flips: new Set(withCombo.flipped), chains };
-  })();
+  }, [board, previewCell, sel, over, turn, pHand, opponent.rules, elements, chainsPossible]);
 
   // Kickoff banner must clean up even if the player leaves during the coin toss.
   useEffect(() => {
@@ -237,13 +253,23 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
 
   // Resolve drops anywhere on the board frame (including grid gaps and padding
   // under the centered drag ghost) to a cell, without depending on async drag state.
-  const dropTargetAt = (x: number, y: number): number | null => {
+  const dropTargetAt = (x: number, y: number, fresh = false): number | null => {
+    // Reuse layout reads within a frame, but always remeasure for the actual drop.
+    if (fresh || !dragRects.current) {
+      dragRects.current = cellRefs.current.map((el) => el?.getBoundingClientRect() ?? null);
+      if (dragRectFrame.current === null) {
+        dragRectFrame.current = requestAnimationFrame(() => {
+          dragRects.current = null;
+          dragRectFrame.current = null;
+        });
+      }
+    }
+    const rects = dragRects.current;
     let nearest: number | null = null;
     let bestDist = Infinity;
     for (let i = 0; i < 9; i++) {
-      const el = cellRefs.current[i];
-      if (!el) continue;
-      const rect = el.getBoundingClientRect();
+      const rect = rects[i];
+      if (!rect) continue;
       if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
         return board[i] ? null : i;
       }
@@ -410,7 +436,7 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
               if (!/^\d+$/.test(raw)) return;
               const handIndex = Number(raw);
               if (!Number.isInteger(handIndex) || handIndex < 0 || handIndex >= pHand.length) return;
-              const target = dropTargetAt(e.clientX, e.clientY);
+              const target = dropTargetAt(e.clientX, e.clientY, true);
               if (target !== null) placePlayerCard(target, handIndex);
             }}
           >

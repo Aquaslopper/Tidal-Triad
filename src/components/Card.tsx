@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import type { CardDef, Owner, ElementType } from '../game/types';
 import { rankLabel } from '../game/logic';
 
@@ -34,7 +35,7 @@ export const SPHERE_COLORS: Record<string, string> = {
   Fayth: '#eab308',
 };
 
-export default function Card({
+function Card({
   card,
   owner,
   flipped,
@@ -99,6 +100,8 @@ export default function Card({
         className="pix w-full h-full object-cover"
         style={{ filter: card.filter || undefined }}
         draggable={false}
+        loading={size === 'binder' ? 'lazy' : undefined}
+        decoding="async"
       />
 
       {/* Ownership tint: a strong, glanceable color wash over the art */}
@@ -162,3 +165,5 @@ export default function Card({
     </div>
   );
 }
+
+export default memo(Card);

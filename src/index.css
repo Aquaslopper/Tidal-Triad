@@ -328,7 +328,7 @@ body {
 @keyframes pyrefly-burst {
   0% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
   55% { opacity: 0.9; }
-  100% { transform: translate(calc(-50% + var(--dx, 0px)), calc(-50% + var(--dy, -30px))) scale(0.2); opacity: 0; }
+  100% { transform: translate(calc(-50% + var(--dx, 0px)), calc(-50% + var(--dy, -30px))) scale(0.5); opacity: 0; }
 }
 
 /* FFX typewriter dialogue: blinking block cursor + bouncing advance arrow */

@@ -47,11 +47,10 @@ export default function PyreflyBurst({ bursts }: Props) {
 
   useEffect(() => onEffectsChange(setEnabled), []);
 
-  const reducedMotion = useMemo(
-    () => typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches),
-    [],
-  );
-  const staticGlow = !enabled || reducedMotion;
+  // Effects ON/OFF is the sole control (see effects.ts). Reduced-motion
+  // users still get visible feedback: the CSS media query freezes the
+  // motes as static glowing dots instead of animating them.
+  const staticGlow = !enabled;
 
   const particles = useMemo<Particle[]>(() => {
     const out: Particle[] = [];
@@ -66,7 +65,7 @@ export default function PyreflyBurst({ bursts }: Props) {
           out.push({
             left: `${((col + 0.5) / 3) * 100}%`,
             top: `${((row + 0.5) / 3) * 100}%`,
-            size: staticGlow ? 44 : 8 + Math.random() * 10,
+            size: staticGlow ? 56 : 12 + Math.random() * 14,
             color: COLORS[Math.floor(Math.random() * COLORS.length)],
             dx: `${Math.cos(angle) * dist}px`,
             // Upward bias: pyreflies rise as they scatter.
@@ -96,8 +95,8 @@ export default function PyreflyBurst({ bursts }: Props) {
                   top: p.top,
                   width: p.size,
                   height: p.size,
+                  // Glow comes from the gradient alone (no box-shadow repaint).
                   background: `radial-gradient(circle, #ffffff 0%, ${p.color} 55%, transparent 100%)`,
-                  boxShadow: `0 0 16px 5px ${p.color}, 0 0 4px 1px rgba(255,255,255,0.9)`,
                   ['--dx' as string]: p.dx,
                   ['--dy' as string]: p.dy,
                   animationDuration: `${p.duration}ms`,

@@ -17,6 +17,7 @@ interface Particle {
   pulsePhase: number;
   pulseSpeed: number;
   color: string;
+  glow?: HTMLCanvasElement;
 }
 
 export default function Pyreflies({ count = 35, colorScheme = 'tropical', speed = 0.6 }: Props) {
@@ -59,6 +60,25 @@ export default function Pyreflies({ count = 35, colorScheme = 'tropical', speed 
       color: colors[Math.floor(Math.random() * colors.length)],
     }));
 
+    // Build each glow once instead of constructing a radial gradient every frame.
+    particles.forEach((p) => {
+      const rad = p.size * 2.8;
+      const sprite = document.createElement('canvas');
+      sprite.width = sprite.height = Math.ceil(rad * 2) + 2;
+      const spriteCtx = sprite.getContext('2d');
+      if (!spriteCtx) return;
+      const center = sprite.width / 2;
+      const grad = spriteCtx.createRadialGradient(center, center, 0, center, center, rad);
+      grad.addColorStop(0, p.color);
+      grad.addColorStop(0.4, p.color);
+      grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      spriteCtx.fillStyle = grad;
+      spriteCtx.beginPath();
+      spriteCtx.arc(center, center, rad, 0, Math.PI * 2);
+      spriteCtx.fill();
+      p.glow = sprite;
+    });
+
     const render = () => {
       ctx.clearRect(0, 0, width, height);
 
@@ -75,19 +95,22 @@ export default function Pyreflies({ count = 35, colorScheme = 'tropical', speed 
         if (p.x < -15) p.x = width + 10;
         if (p.x > width + 15) p.x = -10;
 
-        // Outer glow
-        const rad = p.size * 2.8;
-        const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, rad);
-        grad.addColorStop(0, p.color);
-        grad.addColorStop(0.4, p.color);
-        grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-
         ctx.save();
         ctx.globalAlpha = p.alpha;
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
-        ctx.fill();
+        if (p.glow) {
+          ctx.drawImage(p.glow, p.x - p.glow.width / 2, p.y - p.glow.height / 2);
+        } else {
+          // Preserve the glow if an offscreen 2D context is unavailable.
+          const rad = p.size * 2.8;
+          const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, rad);
+          grad.addColorStop(0, p.color);
+          grad.addColorStop(0.4, p.color);
+          grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
+          ctx.fill();
+        }
 
         // Bright white core (PS2 lens bloom look)
         ctx.fillStyle = '#ffffff';
@@ -100,10 +123,16 @@ export default function Pyreflies({ count = 35, colorScheme = 'tropical', speed 
       animId = requestAnimationFrame(render);
     };
 
-    render();
+    const handleVisibility = () => {
+      if (document.hidden) cancelAnimationFrame(animId);
+      else render();
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    if (!document.hidden) render();
 
     return () => {
       cancelAnimationFrame(animId);
+      document.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('resize', handleResize);
     };
   }, [count, colorScheme, speed]);
