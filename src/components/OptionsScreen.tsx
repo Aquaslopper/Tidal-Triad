@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { sound } from '../game/sound';
 import { userMusic } from '../game/music';
+import { effectsEnabled, setEffectsEnabled } from '../game/effects';
 import { parseBackup, serializeBackup, type Save } from '../game/store';
 import GameBackground from './GameBackground';
 
@@ -22,6 +23,7 @@ export default function OptionsScreen({ save, onLoad, onBack }: Props) {
   const [trackName, setTrackName] = useState(userMusic.trackName);
   const [musicPlaying, setMusicPlaying] = useState(userMusic.isPlaying);
   const [fullscreen, setFullscreen] = useState(Boolean(document.fullscreenElement));
+  const [effects, setEffects] = useState(effectsEnabled);
   const [status, setStatus] = useState('');
   const musicInput = useRef<HTMLInputElement>(null);
   const backupInput = useRef<HTMLInputElement>(null);
@@ -202,6 +204,29 @@ export default function OptionsScreen({ save, onLoad, onBack }: Props) {
                 {trackName && <span className="min-w-0 flex-1 truncate text-xs text-cyan-100" title={trackName}>{trackName}</span>}
                 {trackName && <button type="button" className="text-xs underline text-amber-200" onClick={() => { void removeMusic(); }}>Remove</button>}
               </div>
+            </div>
+
+            <div className="rounded border border-sky-200/30 bg-black/20 p-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="font-serif font-bold text-lg text-white">Burst &amp; Text Effects</h2>
+                <p className="text-xs text-cyan-100 mt-1">
+                  {effects
+                    ? 'Pyrefly bursts on captures and typewriter dialogue are on.'
+                    : 'Effects are off: captures use a static glow and dialogue appears at once.'}
+                </p>
+              </div>
+              <button
+                className="btn btn-blue text-xs"
+                aria-pressed={effects}
+                onClick={() => {
+                  const next = !effects;
+                  setEffectsEnabled(next);
+                  setEffects(next);
+                  sound.select();
+                }}
+              >
+                {effects ? 'Effects On' : 'Effects Off'}
+              </button>
             </div>
 
             <div className="rounded border border-sky-200/30 bg-black/20 p-4 flex flex-wrap items-center justify-between gap-3">

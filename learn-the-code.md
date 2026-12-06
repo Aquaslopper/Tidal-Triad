@@ -526,12 +526,18 @@ match (via `recordMatch`), claiming a shore find, opening the story log
     empty space previews the flip result: amber rings mark enemy cards that
     would flip, and a purple ring with a ⚡ badge marks cards that would flip
     *only* through a Combo chain reaction.
-  - Placement animation (pop-in), flip animation, SAME/PLUS banners — plus a
+  - Placement animation (pop-in), flip animation, pyrefly-dissolve bursts on
+    every capture (FFX-style: flipped cards scatter into glowing motes that
+    rise and fade; see `PyreflyBurst.tsx`), SAME/PLUS banners — plus a
     dedicated `COMBO!` / `CHAIN ATTACK!` banner, fanfare, and dialogue line
     whenever a chain reaction fires — rival dialogue lines reacting to big
     plays, and the end-of-match overlay:
     on a stake/tutorial win you pick one of the rival's five *dealt* cards;
     on a stake loss you see which card is taken; free games never move cards.
+  - Dialogue uses an FFX-style typewriter reveal (`Typewriter.tsx` + the pure
+    rhythm in `src/utils/typewriter.ts`): bracketed gold nameplate, white
+    text, per-character blips, punctuation pauses, click-to-complete skip,
+    and a bouncing advance arrow when the line finishes.
   - Timers are tracked and cleaned up on unmount so leaving mid-match never
     fires stray state updates. The match background is chosen **once** at
     mount (see `backgrounds.ts`).
