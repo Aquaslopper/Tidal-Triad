@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { sound } from '../game/sound';
 import { userMusic } from '../game/music';
-import { effectsEnabled, setEffectsEnabled } from '../game/effects';
+import { crtEnabled, effectsEnabled, setCrtEnabled, setEffectsEnabled } from '../game/effects';
 import { parseBackup, serializeBackup, type Save } from '../game/store';
 import GameBackground from './GameBackground';
 
@@ -24,6 +24,7 @@ export default function OptionsScreen({ save, onLoad, onBack }: Props) {
   const [musicPlaying, setMusicPlaying] = useState(userMusic.isPlaying);
   const [fullscreen, setFullscreen] = useState(Boolean(document.fullscreenElement));
   const [effects, setEffects] = useState(effectsEnabled);
+  const [crt, setCrt] = useState(crtEnabled);
   const [status, setStatus] = useState('');
   const musicInput = useRef<HTMLInputElement>(null);
   const backupInput = useRef<HTMLInputElement>(null);
@@ -236,6 +237,29 @@ export default function OptionsScreen({ save, onLoad, onBack }: Props) {
               </div>
               <button className="btn btn-blue text-xs" onClick={toggleFullscreen} aria-pressed={fullscreen}>
                 {fullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
+              </button>
+            </div>
+
+            <div className="rounded border border-sky-200/30 bg-black/20 p-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="font-serif font-bold text-lg text-white">CRT Overlay</h2>
+                <p className="text-xs text-cyan-100 mt-1">
+                  {crt
+                    ? 'Retro scanlines and screen vignette are on.'
+                    : 'Scanlines and screen vignette are hidden.'}
+                </p>
+              </div>
+              <button
+                className="btn btn-blue text-xs"
+                aria-pressed={crt}
+                onClick={() => {
+                  const next = !crt;
+                  setCrtEnabled(next);
+                  setCrt(next);
+                  sound.select();
+                }}
+              >
+                {crt ? 'CRT On' : 'CRT Off'}
               </button>
             </div>
 

@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import type { CardDef, Opponent, Rules } from './game/types';
+import { crtEnabled, onCrtChange } from './game/effects';
 import type { ShoreFind } from './game/exploration';
 import { applyDifficulty, difficultyLabel, type Difficulty } from './game/difficulty';
 import { normalizeRules } from './game/logic';
@@ -63,8 +64,13 @@ export default function App() {
   // Rules chosen in the Free Game match settings window, kept for the session.
   // Chain Attack starts on so the classic chain-flip is always in play.
   const [freeRules, setFreeRules] = useState<Rules>({ same: false, plus: false, chainAttack: true });
+  const [crt, setCrt] = useState(crtEnabled);
 
   useEffect(() => { persist(save); }, [save]);
+  useEffect(() => onCrtChange(setCrt), []);
+  useLayoutEffect(() => {
+    document.documentElement.classList.toggle('no-crt', !crt);
+  }, [crt]);
 
   const update = (change: (current: Save) => Save) => {
     setSave((current) => change(current));
