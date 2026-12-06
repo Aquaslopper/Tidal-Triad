@@ -58,7 +58,10 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
   const [dragOverCell, setDragOverCell] = useState<number | null>(null);
   const [previewCell, setPreviewCell] = useState<number | null>(null);
   const [lastPlacedCell, setLastPlacedCell] = useState<number | null>(null);
-  const [previewCard, setPreviewCard] = useState<{ card: CardDef; owner: Owner } | null>(null);
+  const [previewCard, setPreviewCard] = useState<{ card: CardDef; owner: Owner }>(() => ({
+    card: playerDeck[0],
+    owner: 'player',
+  }));
   const [bannerText, setBannerText] = useState<string | null>(null);
   const [dialogue, setDialogue] = useState<string>(opponent.intro);
   const [over, setOver] = useState<null | { result: 'win' | 'lose' | 'draw' }>(null);
@@ -328,7 +331,7 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
         </div>
 
         {/* Center Arena: balanced size, clear of the top and bottom UI */}
-        <div className="game-arena flex-1 flex items-center justify-center gap-2 sm:gap-4 md:gap-6 py-1 min-h-0">
+        <div className="game-arena relative flex-1 flex items-center justify-center gap-2 sm:gap-4 md:gap-6 py-1 min-h-0">
           {/* Player Hand: click to select, or drag straight onto the board */}
           <div className="flex flex-col justify-center shrink-0">
             <div className="text-[10px] sm:text-xs text-cyan-200 font-bold uppercase tracking-widest text-center">
@@ -518,17 +521,16 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
             ))}
           </div>
 
-          {/* Card Inspection Preview (Large Card & Lore) */}
-          {previewCard && (
-            <div className="hidden 2xl:flex win-sand w-60 p-3 flex-col items-center gap-2 shrink-0 border-2 border-amber-200">
-              <div className="text-[10px] uppercase font-bold tracking-widest text-amber-900">Card Inspector</div>
-              <Card card={previewCard.card} owner={previewCard.owner} size="lg" showName interactive={false} />
-              <div className="text-center">
-                <div className="font-serif font-bold text-sm text-stone-900">{previewCard.card.name}</div>
-                <div className="text-[11px] text-stone-600 italic mt-1 leading-tight">{previewCard.card.flavor}</div>
-              </div>
+          {/* Card Inspector: open from match start; docked in the right margin
+              outside flex flow so the playfield stays centered and never shifts. */}
+          <div className="hidden 2xl:flex absolute right-0 top-1/2 -translate-y-1/2 z-10 win-sand w-64 max-h-full overflow-y-auto p-3 flex-col items-center gap-2 border-2 border-amber-200">
+            <div className="text-[10px] uppercase font-bold tracking-widest text-amber-900">Card Inspector</div>
+            <Card card={previewCard.card} owner={previewCard.owner} size="lg" showName interactive={false} />
+            <div className="text-center">
+              <div className="font-serif font-bold text-sm text-stone-900">{previewCard.card.name}</div>
+              <div className="text-[11px] text-stone-600 italic mt-1 leading-tight">{previewCard.card.flavor}</div>
             </div>
-          )}
+          </div>
         </div>
 
         {/* Bottom Dialogue / Slice-of-Life Message Window */}
