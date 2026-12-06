@@ -36,6 +36,7 @@
     "vite-plugin-singlefile": "2.3.0"
   },
   "build": {
+    "electronLanguages": ["en-US"],
     "appId": "com.tidaltriad.app",
     "productName": "Tidal Triad",
     "files": [
