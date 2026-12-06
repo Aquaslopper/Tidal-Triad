@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { CARDS } from '../game/cards';
 import { sound } from '../game/sound';
 import { userMusic } from '../game/music';
 import GameBackground from './GameBackground';
@@ -12,7 +13,7 @@ interface Props {
 const ITEMS: { key: 'map' | 'free' | 'tutorial' | 'collection' | 'story' | 'options'; label: string; desc: string }[] = [
   { key: 'map', label: 'Island Map', desc: 'Journey across Spira and challenge legendary rivals' },
   { key: 'free', label: 'Free Game', desc: 'Casual beach match with your chosen 5 cards & custom rules' },
-  { key: 'collection', label: 'Card Binder', desc: 'Archive all 82 cards, even those lost in a match' },
+  { key: 'collection', label: 'Card Binder', desc: `Archive all ${CARDS.length} cards, even those lost in a match` },
   { key: 'story', label: 'Pilgrimage Chronicles', desc: 'Slice-of-life tales & memories from the journey' },
   { key: 'tutorial', label: 'How to Play', desc: 'Rules, SAME / PLUS combos, and practice match' },
   { key: 'options', label: 'Options', desc: 'Volume, display, and save backups' },

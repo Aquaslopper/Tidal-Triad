@@ -212,6 +212,29 @@ class SoundSystem {
     } catch { /* ignore */ }
   }
 
+  // Chain Attack: rising tide sweep as captures roll across the board
+  public chain() {
+    if (this.muted) return;
+    try {
+      this.initCtx();
+      const ctx = this.ctx!;
+      const t = ctx.currentTime;
+      const notes = [392, 523.25, 659.25, 783.99, 1046.5, 1318.5];
+      notes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(freq, t + idx * 0.045);
+        gain.gain.setValueAtTime(0.08, t + idx * 0.045);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + idx * 0.045 + 0.35);
+        osc.connect(gain);
+        gain.connect(this.out(ctx));
+        osc.start(t + idx * 0.045);
+        osc.stop(t + idx * 0.045 + 0.35);
+      });
+    } catch { /* ignore */ }
+  }
+
   // Victory fanfare (FF inspired brass/bell synth)
   public victory() {
     if (this.muted) return;

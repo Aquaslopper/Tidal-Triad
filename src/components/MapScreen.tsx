@@ -46,9 +46,10 @@ export default function MapScreen({ defeated, visited, collection, onChallenge, 
       <div className="absolute inset-0 bg-gradient-to-b from-[#06324f]/25 via-transparent to-[#06324f]/45" />
       <Pyreflies count={25} colorScheme="tropical" speed={0.4} />
 
-      <div className="relative z-20 h-full">
-        {/* Top Header */}
-        <div className="absolute z-30 top-3 left-3 right-3 sm:top-5 sm:left-5 sm:right-5 win px-3 sm:px-4 py-2.5 flex flex-wrap justify-between items-center shadow-xl gap-2">
+      <div className="relative z-20 h-full flex flex-col">
+        {/* Top Header — in normal flow (not absolute) so map pins can never
+            slide behind it; the pin layer below only gets the space left over. */}
+        <div className="relative z-30 shrink-0 mx-3 mt-3 sm:mx-5 sm:mt-5 win px-3 sm:px-4 py-2.5 flex flex-wrap justify-between items-center shadow-xl gap-2">
           <span className="ps2-title text-xl sm:text-3xl text-amber-200">Spira Archipelago Map</span>
           <div className="flex items-center gap-2 text-xs">
             <button
@@ -90,6 +91,9 @@ export default function MapScreen({ defeated, visited, collection, onChallenge, 
           </div>
         </div>
 
+        {/* Pin layer: fills only the area below the header, so no pin
+            (or shore marker) can ever be hidden behind the banner. */}
+        <div className="relative flex-1 min-h-0">
         {/* Opponent Pins on Map */}
         {mode === 'rivals' && OPPONENTS.map((o, i) => {
           const locked = i > 0 && !defeated.includes(OPPONENTS[i - 1].id);
@@ -163,6 +167,8 @@ export default function MapScreen({ defeated, visited, collection, onChallenge, 
             </button>
           );
         })}
+
+        </div>
 
         {/* Opponent Challenge Dialog Modal */}
         {sel && (
