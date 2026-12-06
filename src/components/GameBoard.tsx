@@ -8,7 +8,7 @@ import type { MatchMode } from '../game/store';
 import { pickMatchBackground } from '../game/backgrounds';
 import Card, { ELEMENT_ICONS } from './Card';
 import GameBackground, { type BgTheme } from './GameBackground';
-import PyreflyBurst, { type Burst } from './PyreflyBurst';
+import PyreflyBurst, { BURST_MAX_MS, type Burst } from './PyreflyBurst';
 import Typewriter from './Typewriter';
 
 interface Props {
@@ -74,7 +74,9 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
     if (!cells.length) return;
     const id = ++burstSeq.current;
     setBursts((current) => [...current.slice(-3), { id, cells }]);
-    later(() => setBursts((current) => current.filter((b) => b.id !== id)), 1100);
+    // Derived from the real animation length; the old hardcoded 1100ms cut
+    // the slowest motes off mid-flight.
+    later(() => setBursts((current) => current.filter((b) => b.id !== id)), BURST_MAX_MS);
   };
 
   const later = (callback: () => void, delay: number) => {

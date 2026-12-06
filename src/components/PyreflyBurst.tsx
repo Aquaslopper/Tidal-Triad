@@ -25,6 +25,11 @@ interface Particle {
 // board, so bursts use deep cyan/blue/violet with a white-hot core.
 const COLORS = ['#22d3ee', '#38bdf8', '#818cf8', '#67e8f9', '#a5f3fc'];
 
+/** Brief hold on the cell before motes scatter, so the card reads as dissolving. */
+const DISSOLVE_HOLD_MS = 120;
+/** Longest a single mote can live, including its stagger. */
+export const BURST_MAX_MS = DISSOLVE_HOLD_MS + 90 + (750 + 400) + 100;
+
 /**
  * FFX pyrefly dissolve: when cards flip, they burst into glowing motes that
  * drift upward and fade — the same visual language as enemies dissolving
@@ -63,7 +68,7 @@ export default function PyreflyBurst({ bursts }: Props) {
             // Upward bias: pyreflies rise as they scatter.
             dy: `${Math.sin(angle) * dist * 0.55 - 26}px`,
             duration: 750 + Math.random() * 400,
-            delay: Math.random() * 90,
+            delay: DISSOLVE_HOLD_MS + Math.random() * 90,
           });
         }
       });
