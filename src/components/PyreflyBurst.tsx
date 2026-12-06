@@ -20,8 +20,9 @@ interface Particle {
   delay: number;
 }
 
-// Pyrefly palette shared with the ambient Pyreflies layer (tropical scheme).
-const COLORS = ['#99f6e4', '#fed7aa', '#fef08a', '#67e8f9', '#ffffff'];
+// Saturated pyrefly palette: pale motes wash out against the bright sand
+// board, so bursts use deep cyan/blue/violet with a white-hot core.
+const COLORS = ['#22d3ee', '#38bdf8', '#818cf8', '#67e8f9', '#a5f3fc'];
 
 /**
  * FFX pyrefly dissolve: when cards flip, they burst into glowing motes that
@@ -46,12 +47,12 @@ export default function PyreflyBurst({ bursts }: Props) {
           out.push({
             left: `${((col + 0.5) / 3) * 100}%`,
             top: `${((row + 0.5) / 3) * 100}%`,
-            size: 3 + Math.random() * 5,
+            size: 4 + Math.random() * 6,
             color: COLORS[Math.floor(Math.random() * COLORS.length)],
             dx: `${Math.cos(angle) * dist}px`,
             // Upward bias: pyreflies rise as they scatter.
             dy: `${Math.sin(angle) * dist * 0.55 - 26}px`,
-            duration: 650 + Math.random() * 350,
+            duration: 750 + Math.random() * 400,
             delay: Math.random() * 90,
           });
         }
@@ -73,8 +74,8 @@ export default function PyreflyBurst({ bursts }: Props) {
             top: p.top,
             width: p.size,
             height: p.size,
-            background: p.color,
-            boxShadow: `0 0 8px 2px ${p.color}`,
+            background: `radial-gradient(circle, #ffffff 0%, ${p.color} 55%, transparent 100%)`,
+            boxShadow: `0 0 10px 3px ${p.color}, 0 0 2px 1px rgba(255,255,255,0.9)`,
             ['--dx' as string]: p.dx,
             ['--dy' as string]: p.dy,
             animationDuration: `${p.duration}ms`,
