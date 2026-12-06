@@ -1100,7 +1100,7 @@ export const OPPONENTS: Opponent[] = [
     deck: ['sin', 'aeon_anima', 'yojimbo', 'aeon_bahamut', 'aeon_ixion', 'aeon_shiva', 'aeon_ifrit', 'aeon_valefor'],
     rematchDeck: ['sin', 'aeon_anima', 'yojimbo', 'aeon_bahamut', 'aeon_ixion', 'aeon_shiva', 'aeon_ifrit', 'aeon_valefor', 'fayth_statue', 'sinspawn', 'god_zanark', 'god_sinspawn'],
     x: 50,
-    y: 12,
+    y: 18,
     avatarIcon: '🌌',
     color: '#7c3aed',
     intro: 'You have walked every shore of Spira, little summoner. Now face the dream itself. Every rule. Every aeon. No mercy.',

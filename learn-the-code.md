@@ -62,14 +62,14 @@ left in hand) wins.
 
 Around the matches there is a small adventure layer:
 
-- An **island map** with 7 rivals, unlocked in sequence. Each rival has its
+- An **island map** with 8 rivals, unlocked in sequence. Each rival has its
   own deck, AI personality, ruleset, dialogue and unlockable story chapter.
   Before each match you can pick a **difficulty**: Easy strips every special
   rule and softens the rival's mind, Normal plays them exactly as designed,
   and Hard always enables Combo and Chain Attack and sharpens them one
   rung (`src/game/difficulty.ts`).
-- An **Explore tab** with 7 shore-find spots that grant exclusive cards.
-- A **card binder** archiving all 82 cards.
+- An **Explore tab** with 10 shore-find spots that grant exclusive cards.
+- A **card binder** archiving all 94 cards.
 - A **story journal** (Pilgrimage Chronicles) that fills in as you progress.
 - A **tutorial** with illustrated rule pages and a practice match.
 - **Options** for sound/music settings and user-provided background music.
@@ -117,7 +117,7 @@ in `assets/img/` beside the launcher EXE — see Section 14.
 │  Game core (src/game/*) — pure TypeScript, no React          │
 │  · logic.ts    rules engine (flips, Same/Plus/Combo)         │
 │  · ai.ts       rival personalities                           │
-│  · cards.ts    82 cards, 7 rivals, starter deck              │
+│  · cards.ts    94 cards, 8 rivals, starter deck              │
 │  · store.ts    save schema, migration, match rewards         │
 │  · sound.ts    synthesized sound effects + ocean ambience    │
 │  · music.ts    user-provided looping music (IndexedDB)       │
@@ -160,7 +160,7 @@ tidal-triad/
 │   ├── bg-match-*.jpg          Four rotating match backgrounds
 │   ├── bg-beach.jpg            Default sunny beach background
 │   ├── map-island.jpg          Island map artwork
-│   └── c-*.jpg                 Eleven creature renders used by all 82 cards
+│   └── c-*.jpg                 Eleven creature renders used by all 94 cards
 ├── .github/workflows/
 │   └── windows-build.yml       CI: test → smoke test → Windows build
 ├── src/
@@ -176,7 +176,7 @@ tidal-triad/
 │   │   ├── difficulty.ts       Easy/Normal/Hard rival scaling
 │   │   ├── logic.ts            Placement + flip resolution
 │   │   ├── ai.ts               Four AI personalities
-│   │   ├── exploration.ts      Seven shore-find stops
+│   │   ├── exploration.ts      Ten shore-find stops
 │   │   ├── store.ts            Save schema, migration, rewards, shore claims
 │   │   ├── sound.ts            Synthesized SFX + ocean ambience
 │   │   ├── music.ts            User music storage/playback (IndexedDB)
@@ -284,7 +284,7 @@ Helper functions in the same file:
   the unplayed hand card. This is the final score in Triple-Triad-style
   counting, and it is why a 5–4 board can still be a 5–5 draw.
 - `emptyCells(board)` — indexes of unfilled cells (used by the AI and UI).
-- `rankLabel(n)` — renders 10 as `"A"`, everything else as the digit.
+- `rankLabel(n)` — renders 10 as `"A"`, an elemental-boosted 11 as `"A+"`, everything else as the digit.
 - `normalizeRules(rules)` — coerces a ruleset to be self-consistent:
   `combo` is forced off unless `same` or `plus` is on, `sameWall` is forced
   off unless `same` is on. The match settings window runs every toggle
@@ -325,7 +325,7 @@ same `placeCard` function the player uses, so the AI can never break the rules.
 
 ### Cards
 
-`CARDS` is the master catalog: **82 cards**, grouped by level 1–8. Each card
+`CARDS` is the master catalog: **94 cards**, grouped by level 1–8. Each card
 definition contains:
 
 - `id` — stable unique string (never reuse or rename an id; saves reference it).
@@ -345,7 +345,7 @@ opening collection every new save begins with.
 
 ### Rivals
 
-`OPPONENTS` defines the seven map rivals in unlock order. Each entry has a
+`OPPONENTS` defines the eight map rivals in unlock order. Each entry has a
 name, title, location, AI `style`, `rules`, map coordinates (`x`/`y` in
 percent), an emoji `avatarIcon`, a color, and three dialogue lines
 (`intro`, `winQuote`, `loseQuote`) plus a story chapter (`chapterTitle`,
@@ -354,12 +354,12 @@ percent), an emoji `avatarIcon`, a color, and three dialogue lines
 Every rival also has a `rematchDeck`: after the first win, the rival dialog
 offers a **Rare Rematch** whose five dealt cards come from that second deck.
 This is how the highest-level cards (including several level-8 cards) enter
-the game. The tests enforce that every one of the 82 cards is obtainable
+the game. The tests enforce that every one of the 94 cards is obtainable
 through *some* source (starter, rival deck, rematch deck, or shore find).
 
 ### Shore finds
 
-`exploration.ts` defines seven optional exploration stops. Each stop has a
+`exploration.ts` defines ten optional exploration stops. Each stop has a
 name, region, map position, a short travel vignette, and exactly one reward
 card. A stop unlocks when a specific earlier rival has been beaten (the
 first stop is open from the start). Claiming is handled by the store
@@ -448,7 +448,7 @@ See `MUSIC.md` for the player-facing description.
 
 All sound effects are **synthesized live with the Web Audio API** — there are
 no audio files in the project. A singleton named `sound` exposes methods such
-as `cursor()`, `select()`, `cancel()`, `placeCard()`, `flip()`, `combo()`,
+as `cursor()`, `select()`, `cancel()`, `placeCard()`, `flip()`, `combo()`, `chain()`,
 `victory()`, `defeat()` and `whistle()`, each built from oscillators and
 filtered noise envelopes.
 
@@ -487,13 +487,13 @@ match (via `recordMatch`), claiming a shore find, opening the story log
   sound toggles, and save reset. Menu items play cursor/select sounds on
   hover/click.
 - **`MapScreen`** — the painted island map with two tabs:
-  **Rivals** (seven pins, locked until the previous rival is beaten; each
+  **Rivals** (eight pins, locked until the previous rival is beaten; each
   opens a dialog with dialogue, an Easy/Normal/Hard **difficulty selector**
   whose choice live-updates the previewed Play Style and Arena Rules,
   stakes, and buttons for a Classic Match and — after beating them — a Rare
   Rematch; the chosen tier is applied by `App` to the rival's rules and AI
   style when the challenge starts) and **Explore**
-  (seven diamond shore-find markers; locked ones are inert, unlocked ones
+  (ten diamond shore-find markers; locked ones are inert, unlocked ones
   open a vignette dialog showing the reward card and an Add-to-binder /
   Find-again button). The header shows progress and links to the story log.
 - **`DeckPicker`** — choose exactly 5 cards from the collection. Clicking
@@ -656,7 +656,7 @@ suite uses Node's built-in test runner and bundles the TypeScript game modules
 with esbuild on the fly — no extra test framework to install.
 
 - **`tests/game.test.mjs`** — the rules/save contract:
-  - all 82 cards exist, have artwork files, and are obtainable;
+  - all 94 cards exist, have artwork files, and are obtainable;
   - shore finds unlock in order, cannot be farmed, and can be recovered
     after a loss;
   - stake/tutorial/free reward rules are distinct;
@@ -697,7 +697,7 @@ behavior change is intentional, and say so in your commit message.
 ### Add a card
 
 1. Add an entry to `CARDS` in `src/game/cards.ts` with a new unique `id`.
-2. Reuse one of the eight existing `art` keys, optionally with a new CSS
+2. Reuse one of the eleven existing `art` keys, optionally with a new CSS
    `filter` to differentiate it (adding a brand-new image also works: drop
    it into `public/img/` and reference its key).
 3. Give the card at least one obtainable source: starter deck, a rival
