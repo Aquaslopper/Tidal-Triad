@@ -1,4 +1,5 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { effectsEnabled, onEffectsChange } from '../game/effects';
 
 export interface Burst {
   id: number;
@@ -27,27 +28,36 @@ const COLORS = ['#22d3ee', '#38bdf8', '#818cf8', '#67e8f9', '#a5f3fc'];
 /**
  * FFX pyrefly dissolve: when cards flip, they burst into glowing motes that
  * drift upward and fade — the same visual language as enemies dissolving
- * into pyreflies in FFX. Purely decorative (pointer-events none) and
- * disabled for reduced-motion users.
+ * into pyreflies in FFX. Purely decorative (pointer-events none).
+ *
+ * Effects default ON and are toggled in Options. For motion-sensitive
+ * players (or when effects are off) the burst degrades to a single static
+ * glow flash per cell rather than disappearing without explanation.
  */
 export default function PyreflyBurst({ bursts }: Props) {
+  const [enabled, setEnabled] = useState(effectsEnabled);
+
+  useEffect(() => onEffectsChange(setEnabled), []);
+
+  const reducedMotion = useMemo(
+    () => typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches),
+    [],
+  );
+
   const particles = useMemo<Particle[]>(() => {
-    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-      return [];
-    }
     const out: Particle[] = [];
     bursts.forEach((burst) => {
       burst.cells.forEach((cell) => {
         const col = cell % 3;
         const row = Math.floor(cell / 3);
-        const count = 10;
+        const count = reducedMotion ? 1 : 10;
         for (let i = 0; i < count; i++) {
           const angle = Math.random() * Math.PI * 2;
           const dist = 28 + Math.random() * 46;
           out.push({
             left: `${((col + 0.5) / 3) * 100}%`,
             top: `${((row + 0.5) / 3) * 100}%`,
-            size: 4 + Math.random() * 6,
+            size: (reducedMotion ? 26 : 0) || 4 + Math.random() * 6,
             color: COLORS[Math.floor(Math.random() * COLORS.length)],
             dx: `${Math.cos(angle) * dist}px`,
             // Upward bias: pyreflies rise as they scatter.
@@ -59,28 +69,32 @@ export default function PyreflyBurst({ bursts }: Props) {
       });
     });
     return out;
-  }, [bursts]);
+  }, [bursts, reducedMotion]);
 
-  if (!particles.length) return null;
+  if (!enabled || !particles.length) return null;
 
   return (
     <div className="absolute inset-0 pointer-events-none z-20 overflow-visible" aria-hidden="true">
       {particles.map((p, i) => (
         <span
           key={i}
-          className="pyrefly-mote"
-          style={{
-            left: p.left,
-            top: p.top,
-            width: p.size,
-            height: p.size,
-            background: `radial-gradient(circle, #ffffff 0%, ${p.color} 55%, transparent 100%)`,
-            boxShadow: `0 0 10px 3px ${p.color}, 0 0 2px 1px rgba(255,255,255,0.9)`,
-            ['--dx' as string]: p.dx,
-            ['--dy' as string]: p.dy,
-            animationDuration: `${p.duration}ms`,
-            animationDelay: `${p.delay}ms`,
-          }}
+          className={reducedMotion ? 'pyrefly-glow' : 'pyrefly-mote'}
+          style={
+            reducedMotion
+              ? { left: p.left, top: p.top, width: p.size, height: p.size, background: p.color, boxShadow: `0 0 16px 6px ${p.color}` }
+              : {
+                  left: p.left,
+                  top: p.top,
+                  width: p.size,
+                  height: p.size,
+                  background: `radial-gradient(circle, #ffffff 0%, ${p.color} 55%, transparent 100%)`,
+                  boxShadow: `0 0 10px 3px ${p.color}, 0 0 2px 1px rgba(255,255,255,0.9)`,
+                  ['--dx' as string]: p.dx,
+                  ['--dy' as string]: p.dy,
+                  animationDuration: `${p.duration}ms`,
+                  animationDelay: `${p.delay}ms`,
+                }
+          }
         />
       ))}
     </div>

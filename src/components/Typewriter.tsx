@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { sound } from '../game/sound';
+import { effectsEnabled, onEffectsChange } from '../game/effects';
 import { typewriterDelay } from '../utils/typewriter';
 
 interface Props {
@@ -12,7 +13,8 @@ interface Props {
  * blip (every second character, like the classic text blip), a blinking
  * block cursor while typing, and a bouncing advance arrow once the line is
  * complete. Clicking the text completes it instantly — the standard JRPG
- * two-stage skip. Reduced-motion users get the full line immediately.
+ * two-stage skip. Effects are controlled in Options; when they are off the
+ * line appears at once.
  */
 export default function Typewriter({ text, className }: Props) {
   const [shown, setShown] = useState(text.length);
@@ -20,7 +22,7 @@ export default function Typewriter({ text, className }: Props) {
 
   useEffect(() => {
     if (timer.current !== null) window.clearTimeout(timer.current);
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    if (!effectsEnabled()) {
       setShown(text.length);
       return;
     }
@@ -39,6 +41,9 @@ export default function Typewriter({ text, className }: Props) {
       if (timer.current !== null) window.clearTimeout(timer.current);
     };
   }, [text]);
+
+  // A new line while effects are toggled mid-match should still reveal.
+  useEffect(() => onEffectsChange((on) => { if (on) setShown(0); }), []);
 
   const complete = shown >= text.length;
 

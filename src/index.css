@@ -292,6 +292,23 @@ body {
 }
 @media (prefers-reduced-motion: reduce) {
   .banner-pop, .victory-glow, .score-pulse, .card-flip, .card-placed, .fade-in, .pyrefly-mote, .type-cursor, .advance-arrow { animation: none; }
+  /* Static stand-ins so effects still read as feedback, never as nothing. */
+  .pyrefly-mote { animation: none; opacity: 0.9; }
+  .type-cursor { animation: none; opacity: 1; }
+  .advance-arrow { animation: none; opacity: 1; }
+}
+/* Motion-safe fallback glow used when effects animations are suppressed. */
+.pyrefly-glow {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  opacity: 0.85;
+  animation: pyrefly-flash 0.55s ease-out forwards;
+}
+@keyframes pyrefly-flash {
+  0% { opacity: 0.95; transform: translate(-50%, -50%) scale(0.6); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.6); }
 }
 
 /* FFX pyrefly dissolve: motes scatter outward, rise, and fade */
