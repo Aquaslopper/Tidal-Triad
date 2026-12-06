@@ -26,7 +26,7 @@ export const ELEMENT_ICONS: Record<ElementType, { icon: string; color: string; l
   none: { icon: '', color: '#ffffff', label: '' },
 };
 
-const SPHERE_COLORS: Record<string, string> = {
+export const SPHERE_COLORS: Record<string, string> = {
   Power: '#ef4444',
   Mana: '#8b5cf6',
   Speed: '#10b981',
