@@ -6,17 +6,7 @@ Before executing any tasks, ensure the toolchain is provisioned by referencing o
 ```bash
 ./build.sh
 ```
-This script equips the environment with the following headless toolchain:
-- **Game Engine**: Headless Godot 4 (`godot --headless`)
-- **Procedural 3D**: Headless Blender (`blender -b -P script.py`)
-- **Asset Manipulation**: `imagemagick` (textures/sprites), `sox` & `ffmpeg` (audio/video)
-- **Virtual Display**: `xvfb-run` (for running UI/rendering contexts headless)
-- **Workspace Navigation**: `ripgrep` (`rg`), `tree`, `jq`
-- **Code Linting/Formatting**: `gdtoolkit` (`gdlint`, `gdformat`)
 
-Use these tools strictly as needed to complete the assigned specification.
-
----
 
 ## 2. STRICT RULE: Zero Unauthorized Invention (Scope Lock)
 
