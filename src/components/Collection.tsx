@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { CARDS, OPPONENTS, STARTER_DECK } from '../game/cards';
 import { SHORE_FINDS } from '../game/exploration';
 import type { CardDef } from '../game/types';
@@ -34,6 +34,9 @@ function sourceFor(card: CardDef) {
   return rematch ? `Win from ${rematch.name} in a rare rematch` : 'Explore the island';
 }
 
+const SORTED_CARDS = [...CARDS].sort((a, b) => a.level - b.level);
+const CARD_SOURCES = new Map(CARDS.map((card) => [card.id, sourceFor(card)]));
+
 function CardDetails({ card, known, copies }: { card: CardDef; known: boolean; copies: number }) {
   return (
     <div className="w-full flex flex-col items-center gap-3 text-center">
@@ -60,7 +63,7 @@ function CardDetails({ card, known, copies }: { card: CardDef; known: boolean; c
       </p>
       <div className="w-full border-t border-stone-400/40 pt-2 text-xs text-stone-700">
         <div>{copies ? `${copies} in binder` : known ? 'Recorded, but no copy in binder' : 'Not yet found'}</div>
-        <div className="mt-1 font-semibold">{sourceFor(card)}</div>
+        <div className="mt-1 font-semibold">{CARD_SOURCES.get(card.id)}</div>
       </div>
     </div>
   );
@@ -73,21 +76,24 @@ export default function Collection({ collection, seen, visited, onBack }: Props)
   const [missingOnly, setMissingOnly] = useState(false);
   const [detailOpen, setDetailOpen] = useState(false);
 
-  const counts: Record<string, number> = {};
-  collection.forEach((id) => (counts[id] = (counts[id] ?? 0) + 1));
+  const counts = useMemo(() => {
+    const result: Record<string, number> = {};
+    collection.forEach((id) => (result[id] = (result[id] ?? 0) + 1));
+    return result;
+  }, [collection]);
   const ownedCount = Object.keys(counts).length;
-  const known = new Set(seen);
+  const known = useMemo(() => new Set(seen), [seen]);
 
-  const filtered = [...CARDS].sort((a, b) => a.level - b.level).filter((c) => {
+  const filtered = useMemo(() => SORTED_CARDS.filter((c) => {
     if (filterElem !== 'all' && c.element !== filterElem) return false;
     if (filterLevel !== 'all' && c.level !== filterLevel) return false;
     if (missingOnly && known.has(c.id)) return false;
     return true;
-  });
+  }), [filterElem, filterLevel, missingOnly, known]);
 
   return (
     <div className="ps2-screen fade-in">
-      <GameBackground theme="beach" showPyreflies />
+      <GameBackground theme="beach" />
 
       <div className="relative z-20 h-full flex flex-col p-3 sm:p-5 gap-3">
         {/* Top Bar */}
@@ -169,7 +175,7 @@ export default function Collection({ collection, seen, visited, onBack }: Props)
                   <button
                     type="button"
                     key={card.id}
-                    aria-label={discovered ? `${card.name}, ${copies} in binder` : `Undiscovered card, ${sourceFor(card)}`}
+                    aria-label={discovered ? `${card.name}, ${copies} in binder` : `Undiscovered card, ${CARD_SOURCES.get(card.id)}`}
                     className={`relative min-w-0 text-left focus-visible:outline-2 focus-visible:outline-amber-300 ${sel.id === card.id ? 'ring-2 ring-amber-300' : ''}`}
                     onClick={() => { sound.cursor(); setSel(card); setDetailOpen(true); }}
                   >

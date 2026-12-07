@@ -5,7 +5,6 @@ import { canExplore, SHORE_FINDS, type ShoreFind } from '../game/exploration';
 import { describeRules } from '../game/logic';
 import type { Opponent } from '../game/types';
 import { sound } from '../game/sound';
-import Pyreflies from './Pyreflies';
 import Card from './Card';
 
 interface Props {
@@ -44,7 +43,6 @@ export default function MapScreen({ defeated, visited, collection, onChallenge, 
         alt="Island Map"
       />
       <div className="absolute inset-0 bg-gradient-to-b from-[#06324f]/25 via-transparent to-[#06324f]/45" />
-      <Pyreflies count={25} colorScheme="tropical" speed={0.4} />
 
       <div className="relative z-20 h-full flex flex-col">
         {/* Top Header — in normal flow (not absolute) so map pins can never

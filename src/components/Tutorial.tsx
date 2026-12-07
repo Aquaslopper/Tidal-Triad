@@ -250,7 +250,7 @@ export default function Tutorial({ onPractice, onBack }: Props) {
 
   return (
     <div className="ps2-screen fade-in">
-      <GameBackground theme="beach" showPyreflies />
+      <GameBackground theme="beach" />
 
       <div className="relative z-20 h-full flex flex-col p-3 sm:p-6 gap-3">
         {/* Header */}

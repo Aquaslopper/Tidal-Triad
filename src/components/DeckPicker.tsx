@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { CARD_MAP } from '../game/cards';
 import type { CardDef, Rules } from '../game/types';
 import { sound } from '../game/sound';
@@ -22,7 +22,7 @@ export default function DeckPicker({ collection, title, matchRules, onConfirm, o
   const [picked, setPicked] = useState<number[]>([]);
   const [showRules, setShowRules] = useState(false);
 
-  const toggle = (i: number) => {
+  const toggle = useCallback((i: number) => {
     sound.cursor();
     setPicked((p) => {
       if (p.includes(i)) {
@@ -33,7 +33,8 @@ export default function DeckPicker({ collection, title, matchRules, onConfirm, o
       }
       return p;
     });
-  };
+  }, []);
+  const toggleHandlers = useMemo(() => collection.map((_, i) => () => toggle(i)), [collection, toggle]);
 
   const autoSelectBest = () => {
     sound.select();
@@ -50,7 +51,7 @@ export default function DeckPicker({ collection, title, matchRules, onConfirm, o
 
   return (
     <div className="ps2-screen fade-in">
-      <GameBackground theme="beach" showPyreflies />
+      <GameBackground theme="beach" />
 
       <div className="relative z-20 h-full flex flex-col p-3 sm:p-5 gap-3">
         {/* Top Header */}
@@ -138,7 +139,7 @@ export default function DeckPicker({ collection, title, matchRules, onConfirm, o
                     owner="player"
                     size="binder"
                     selected={isPicked}
-                    onClick={() => toggle(i)}
+                    onClick={toggleHandlers[i]}
                     showName
                   />
                   {isPicked && (
