@@ -65,7 +65,7 @@ export default function PyreflyBurst({ bursts }: Props) {
           out.push({
             left: `${((col + 0.5) / 3) * 100}%`,
             top: `${((row + 0.5) / 3) * 100}%`,
-            size: staticGlow ? 56 : 12 + Math.random() * 14,
+            size: staticGlow ? 56 : 6 + Math.random() * 7,
             color: COLORS[Math.floor(Math.random() * COLORS.length)],
             dx: `${Math.cos(angle) * dist}px`,
             // Upward bias: pyreflies rise as they scatter.
