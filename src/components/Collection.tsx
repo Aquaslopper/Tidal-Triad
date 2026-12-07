@@ -93,7 +93,7 @@ export default function Collection({ collection, seen, visited, onBack }: Props)
 
   return (
     <div className="ps2-screen fade-in">
-      <GameBackground theme="beach" showPyreflies />
+      <GameBackground theme="beach" />
 
       <div className="relative z-20 h-full flex flex-col p-3 sm:p-5 gap-3">
         {/* Top Bar */}

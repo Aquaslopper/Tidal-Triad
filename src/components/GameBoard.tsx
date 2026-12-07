@@ -290,7 +290,7 @@ export default function GameBoard({ opponent, playerDeck, collectionSize, mode, 
 
   return (
     <div className="ps2-screen game-screen fade-in">
-      <GameBackground theme={theme} image={background} showPyreflies />
+      <GameBackground theme={theme} image={background} />
 
       <div className="relative z-20 h-full min-h-[500px] flex flex-col justify-between p-2 sm:p-4">
         {/* Top PS2 HUD Bar */}
