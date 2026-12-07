@@ -58,7 +58,7 @@ export default function PyreflyBurst({ bursts }: Props) {
       burst.cells.forEach((cell) => {
         const col = cell % 3;
         const row = Math.floor(cell / 3);
-        const count = staticGlow ? 1 : 16;
+        const count = staticGlow ? 1 : 4;
         for (let i = 0; i < count; i++) {
           const angle = Math.random() * Math.PI * 2;
           const dist = 52 + Math.random() * 88;
